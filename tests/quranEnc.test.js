@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validVerse,parseVerse,parseCatalog,attributedText,createQuranEncClient} from '../src/lib/quranEnc.js';
+const meta={key:'sample',title:'Published title',version:'1.2',language_iso_code:'en',direction:'ltr',description:'Publisher'};
+const data={result:{sura:'1',aya:'1',arabic_text:'fixture',translation:'  exact [1]\n',footnotes:'[1]  note\n'}};
+test('verse-specific limits',()=>{assert.equal(validVerse(1,7),true);assert.equal(validVerse(1,8),false);assert.equal(validVerse(2,286),true);assert.equal(validVerse(114,7),false);assert.equal(validVerse(0,1),false);});
+test('keeps content and footnotes byte-for-byte',()=>{const v=parseVerse(data,parseCatalog({translations:[meta]})[0],1,1);assert.equal(v.text,data.result.translation);assert.equal(v.footnotes,data.result.footnotes);assert.ok(attributedText(v).includes('Source: QuranEnc.com'));assert.ok(attributedText(v).includes('Version: 1.2'));});
+test('rejects wrong identity and missing footnotes',()=>{const m=parseCatalog({translations:[meta]})[0];assert.throws(()=>parseVerse(data,m,1,2));assert.throws(()=>parseVerse({result:{...data.result,footnotes:null}},m,1,1));});
+test('catalog reused within TTL and refresh on verse request',async()=>{let calls=0;const client=createQuranEncClient(async url=>{calls++;return {ok:true,json:async()=>url.includes('translations/list')?{translations:[meta]}:data};},()=>0);await client.list();await client.list();assert.equal(calls,1);await client.verse('sample',1,1);assert.equal(calls,3);});
+test('version change fails closed',async()=>{let n=0;const client=createQuranEncClient(async url=>({ok:true,json:async()=>url.includes('translations/list')?{translations:[{...meta,version:String(++n)}]}:data}));await assert.rejects(client.verse('sample',1,1),/version-changed/);});

@@ -9,6 +9,7 @@ import BookmarkDialog from './BookmarkDialog';
 import SababNuzoolDialog from './SababNuzoolDialog';
 import RelatedVersesDialog from './RelatedVersesDialog';
 import CompareTafsirDialog from './CompareTafsirDialog';
+import QuranEncPanel from './QuranEncPanel';
 
 const RECITERS = [
   { id: 'husary', name: 'الحصري', baseUrl: 'https://EveryAyah.com/data/Husary_128kbps/' },
@@ -87,6 +88,7 @@ const VerseCard = ({ verse, onBookmark }) => {
   return (
     <Card className="bg-white border-2 border-gray-100 hover:border-emerald-200 transition-all shadow-md hover:shadow-xl">
       <div className="p-6">
+        <QuranEncPanel surah={verse.surah_number} ayah={verse.verse_number} />
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-2">
