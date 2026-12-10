@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ALL_SURAHS } from '@/components/quran/QuranData';
 import AskAboutVerse from '@/components/tafsir/AskAboutVerse';
 import QuranEncPanel from '@/components/quran/QuranEncPanel';
+import PartnerLibraryPanel from '@/components/quran/PartnerLibraryPanel';
 
 export default function Tafsir() {
   const [surah, setSurah] = useState(1);
@@ -86,6 +87,7 @@ export default function Tafsir() {
         </Card>
 
         <QuranEncPanel surah={surah} ayah={ayah} />
+        <PartnerLibraryPanel />
         <AskAboutVerse surah={surah} ayah={ayah} verseText={verse?.arabic_text} />
 
         {/* Tafsir Tabs: تظهر فقط إن كان في قاعدة البيانات تفسير لهذه الآية */}
