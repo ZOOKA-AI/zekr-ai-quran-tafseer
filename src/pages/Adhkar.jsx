@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import {usePrayer} from '@/components/prayer/PrayerProvider';
+import {localDay,readDaily,toggleDaily} from '@/lib/dailyWorship';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -109,15 +111,13 @@ const SLEEP_ADHKAR = [
   }
 ];
 
+const ADHKAR_IDS=[...MORNING_ADHKAR.map((_,i)=>'morning-'+i),...EVENING_ADHKAR.map((_,i)=>'evening-'+i),...SLEEP_ADHKAR.map((_,i)=>'sleep-'+i)];
 export default function AdhkarPage() {
-  const [completedAdhkar, setCompletedAdhkar] = useState(() => {
-    try {
-      const saved = localStorage.getItem('adhkar_completed');
-      return saved ? new Set(JSON.parse(saved)) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
+  const {calendar,now}=usePrayer();
+  const day=localDay(now,calendar?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [daily,setDaily]=useState(()=>({day,items:readDaily('adhkar',day,ADHKAR_IDS)}));
+  const completedAdhkar=new Set(daily.day===day?daily.items:readDaily('adhkar',day,ADHKAR_IDS));
+  useEffect(()=>{const reload=()=>setDaily({day,items:readDaily('adhkar',day,ADHKAR_IDS)});reload();window.addEventListener('storage',reload);return()=>window.removeEventListener('storage',reload);},[day]);
 
   const handleCopy = async (text) => {
     try {
@@ -149,17 +149,11 @@ export default function AdhkarPage() {
 
   const toggleComplete = (index, type) => {
     const key = `${type}-${index}`;
-    const newCompleted = new Set(completedAdhkar);
-    if (newCompleted.has(key)) {
-      newCompleted.delete(key);
-      toast.info('↩️ تم الإلغاء');
-    } else {
-      newCompleted.add(key);
-      toast.success('✅ تم!');
-    }
-    setCompletedAdhkar(newCompleted);
-    // حفظ محلياً
-    localStorage.setItem('adhkar_completed', JSON.stringify([...newCompleted]));
+    try {
+      const items=toggleDaily('adhkar',day,key,ADHKAR_IDS);
+      setDaily({day,items});
+      toast.info(items.includes(key)?'تم تسجيل القراءة لهذا اليوم':'تم إلغاء التسجيل');
+    } catch {toast.error('تعذر حفظ التسجيل على الجهاز');}
   };
 
   const renderAdhkarList = (adhkarList, type, icon) => (
@@ -187,6 +181,8 @@ export default function AdhkarPage() {
                 </div>
                 <Button
                   onClick={() => toggleComplete(idx, type)}
+                  aria-pressed={isCompleted}
+                  aria-label={isCompleted?'إلغاء تسجيل قراءة هذا الذكر':'تسجيل قراءة هذا الذكر'}
                   variant={isCompleted ? 'default' : 'outline'}
                   className={isCompleted ? 'bg-emerald-600' : ''}
                 >
@@ -238,20 +234,21 @@ export default function AdhkarPage() {
           <div className="text-7xl mb-4">📿</div>
           <h1 className="text-6xl font-bold text-gray-900 mb-4 font-arabic">الأذكار اليومية</h1>
           <p className="text-xl text-gray-700">فَاذْكُرُونِي أَذْكُرْكُمْ</p>
+          <p className="mt-3 text-sm text-gray-700">تسجيل اختياري لقراءة اليوم فقط · <time dir="ltr">{day}</time></p><a className="mt-2 inline-block text-sm text-emerald-800 underline" href="/Notifications">وردك اليومي والتذكيرات</a>
         </div>
 
         {/* Tabs */}
         <Tabs defaultValue="morning" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 h-16">
-            <TabsTrigger value="morning" className="text-lg">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1 mb-6" dir="rtl">
+            <TabsTrigger value="morning" className="min-w-0 min-h-12 whitespace-normal px-1 text-xs sm:text-base">
               <Sun className="w-5 h-5 ml-2" />
               أذكار الصباح
             </TabsTrigger>
-            <TabsTrigger value="evening" className="text-lg">
+            <TabsTrigger value="evening" className="min-w-0 min-h-12 whitespace-normal px-1 text-xs sm:text-base">
               <Moon className="w-5 h-5 ml-2" />
               أذكار المساء
             </TabsTrigger>
-            <TabsTrigger value="sleep" className="text-lg">
+            <TabsTrigger value="sleep" className="min-w-0 min-h-12 whitespace-normal px-1 text-xs sm:text-base">
               <Moon className="w-5 h-5 ml-2" />
               أذكار النوم
             </TabsTrigger>

@@ -14,6 +14,6 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  const route=event.notification.data?.route;
- const path=['/PrayerTimes','/Adhkar','/Duaa','/Quran'].includes(route)?route:'/PrayerTimes';
+ const path=['/PrayerTimes','/Adhkar','/Duaa','/Quran','/Notifications','/MemorizationPlan','/SurahView?surah=18'].includes(route)?route:'/PrayerTimes';
  event.waitUntil(self.clients.openWindow(path));
 });

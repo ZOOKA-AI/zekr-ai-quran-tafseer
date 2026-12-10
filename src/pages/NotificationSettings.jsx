@@ -1,2 +1,2 @@
-import PrayerTimesPage from './PrayerTimes';
-export default function NotificationSettingsPage(){return <PrayerTimesPage/>;}
+import NotificationsPage from './Notifications';
+export default function NotificationSettingsPage(){return <NotificationsPage/>;}

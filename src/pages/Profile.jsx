@@ -11,36 +11,34 @@ import { User, BookMarked, Settings, Mail, Calendar, Edit2, Save, X } from 'luci
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const queryClient = useQueryClient();
+  const {user, isAuthenticated, isLoadingAuth: userLoading, logout, navigateToLogin, checkAppState} = useAuth();
+  const signedIn = Boolean(isAuthenticated && user?.id);
 
-  const { data: user, isLoading: userLoading } = useQuery({
-    queryKey: ['currentUser'],
-    queryFn: async () => {
-      try {
-        return await base44.auth.me();
-      } catch (error) {
-        return null;
-      }
-    },
-  });
-
-  const { data: bookmarks = [], isLoading: bookmarksLoading } = useQuery({
-    queryKey: ['userBookmarks'],
-    queryFn: () => base44.entities.Bookmark.list('-created_date', 50),
-    initialData: [],
+  const { data: bookmarks = [], isLoading: bookmarksLoading, isError: bookmarksError } = useQuery({
+    queryKey: ['userBookmarks', user?.id],
+    queryFn: () => base44.entities.Bookmark.filter({ created_by: user.email }, '-created_date', 50),
+    enabled: signedIn && Boolean(user?.email),
+    retry: false,
   });
 
   const updateUserMutation = useMutation({
-    mutationFn: (data) => base44.auth.updateMe(data),
+    mutationFn: (data) => {
+      if (!signedIn) throw Error('authentication-required');
+      return base44.auth.updateMe(data);
+    },
     onSuccess: () => {
       toast.success('تم تحديث الملف الشخصي');
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      checkAppState();
       setIsEditing(false);
     },
+    onError: () => toast.error('تعذر تحديث الملف الشخصي. حاول مرة أخرى.'),
   });
 
   const handleStartEdit = () => {
@@ -49,7 +47,8 @@ export default function ProfilePage() {
   };
 
   const handleSave = () => {
-    updateUserMutation.mutate({ full_name: editedName });
+    if (!editedName.trim() || !signedIn) return;
+    updateUserMutation.mutate({ full_name: editedName.trim() });
   };
 
   if (userLoading) {
@@ -67,31 +66,41 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-amber-50" dir="rtl">
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 text-white">
-        <div className="max-w-6xl mx-auto px-6 py-16">
+        <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6 sm:py-12">
           <div className="text-center">
             <div className="inline-block p-4 bg-white/10 rounded-full backdrop-blur-sm mb-4">
               <User className="w-16 h-16" />
             </div>
-            <h1 className="text-4xl font-bold mb-2">الملف الشخصي</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold mb-2">الملف الشخصي</h1>
             <p className="text-emerald-100">إدارة حسابك وإعداداتك</p>
           </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        <Tabs defaultValue="info" className="space-y-8">
-          <TabsList className="grid w-full grid-cols-3 h-14">
-            <TabsTrigger value="info" className="text-lg">
-              <User className="w-4 h-4 ml-2" />
-              المعلومات الشخصية
+      <div className="max-w-6xl mx-auto min-w-0 px-3 py-5 sm:px-6 sm:py-10">
+        {!signedIn ? (
+          <Card data-testid="profile-guest" className="border-emerald-200">
+            <CardContent className="p-5 space-y-4 text-center">
+              <h2 className="text-xl font-bold">أهلًا بك في ذِكر</h2>
+              <p>يمكنك قراءة القرآن والاستماع دون تسجيل. سجّل الدخول إلى حسابك لإدارة بياناتك ومفضلاتك.</p>
+              <Button className="w-full min-h-11 bg-emerald-700 text-white" onClick={navigateToLogin}>تسجيل الدخول</Button>
+              <a className="block text-sm underline" href="/offline-library.html">مكتبتي على هذا الجهاز</a>
+            </CardContent>
+          </Card>
+        ) : (
+        <Tabs defaultValue="info" dir="rtl" className="space-y-5">
+          <TabsList data-testid="profile-tabs" className="grid w-full grid-cols-3 h-auto gap-1 p-1">
+            <TabsTrigger value="info" className="min-w-0 min-h-12 flex-col sm:flex-row gap-1 whitespace-normal break-words px-1 py-2 text-xs sm:text-sm leading-snug text-center">
+              <User className="w-4 h-4 shrink-0" />
+              <span>معلومات الحساب</span>
             </TabsTrigger>
-            <TabsTrigger value="bookmarks" className="text-lg">
-              <BookMarked className="w-4 h-4 ml-2" />
-              المفضلات ({bookmarks.length})
+            <TabsTrigger value="bookmarks" className="min-w-0 min-h-12 flex-col sm:flex-row gap-1 whitespace-normal break-words px-1 py-2 text-xs sm:text-sm leading-snug text-center">
+              <BookMarked className="w-4 h-4 shrink-0" />
+              <span>المفضلات ({bookmarks.length})</span>
             </TabsTrigger>
-            <TabsTrigger value="settings" className="text-lg">
-              <Settings className="w-4 h-4 ml-2" />
-              الإعدادات
+            <TabsTrigger value="settings" className="min-w-0 min-h-12 flex-col sm:flex-row gap-1 whitespace-normal break-words px-1 py-2 text-xs sm:text-sm leading-snug text-center">
+              <Settings className="w-4 h-4 shrink-0" />
+              <span>الإعدادات</span>
             </TabsTrigger>
           </TabsList>
 
@@ -123,7 +132,7 @@ export default function ProfilePage() {
                         className="h-12 border-2"
                       />
                     ) : (
-                      <p className="text-lg font-semibold text-gray-800 p-3 bg-gray-50 rounded-lg">
+                      <p className="text-lg font-semibold text-gray-800 break-words p-3 bg-gray-50 rounded-lg">
                         {user?.full_name || 'غير محدد'}
                       </p>
                     )}
@@ -134,7 +143,7 @@ export default function ProfilePage() {
                       <Mail className="w-4 h-4 text-emerald-600" />
                       البريد الإلكتروني
                     </Label>
-                    <p className="text-lg font-semibold text-gray-800 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-lg font-semibold text-gray-800 break-words p-3 bg-gray-50 rounded-lg">
                       {user?.email || 'غير متاح'}
                     </p>
                   </div>
@@ -143,7 +152,7 @@ export default function ProfilePage() {
                     <Label className="flex items-center gap-2">
                       <Badge className="bg-emerald-600">الدور</Badge>
                     </Label>
-                    <p className="text-lg font-semibold text-gray-800 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-lg font-semibold text-gray-800 break-words p-3 bg-gray-50 rounded-lg">
                       {user?.role === 'admin' ? 'مشرف' : 'مستخدم'}
                     </p>
                   </div>
@@ -153,7 +162,7 @@ export default function ProfilePage() {
                       <Calendar className="w-4 h-4 text-emerald-600" />
                       تاريخ التسجيل
                     </Label>
-                    <p className="text-lg font-semibold text-gray-800 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-lg font-semibold text-gray-800 break-words p-3 bg-gray-50 rounded-lg">
                       {user?.created_date ? new Date(user.created_date).toLocaleDateString('ar-EG') : 'غير متاح'}
                     </p>
                   </div>
@@ -189,6 +198,8 @@ export default function ProfilePage() {
                   <div className="text-center py-8">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-emerald-600 border-t-transparent"></div>
                   </div>
+                ) : bookmarksError ? (
+                  <p role="alert">تعذر تحميل المفضلات من الحساب.</p>
                 ) : bookmarks.length === 0 ? (
                   <div className="text-center py-12">
                     <BookMarked className="w-16 h-16 mx-auto text-gray-300 mb-4" />
@@ -263,7 +274,7 @@ export default function ProfilePage() {
                   <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <h3 className="font-bold text-blue-900 mb-2">🔒 الأمان والخصوصية</h3>
                     <p className="text-sm text-blue-800 mb-4">
-                      جميع بياناتك محمية ومشفرة بأعلى معايير الأمان
+                      تسجيل الخروج ينهي جلسة حسابك لدى Base44. المحتوى العام الذي حفظته على جهازك يبقى متاحًا.
                     </p>
                   </div>
 
@@ -278,7 +289,7 @@ export default function ProfilePage() {
                     <Button
                       variant="outline"
                       className="w-full text-red-600 border-red-300 hover:bg-red-50"
-                      onClick={() => base44.auth.logout()}
+                      onClick={logout}
                     >
                       تسجيل الخروج
                     </Button>
@@ -288,6 +299,7 @@ export default function ProfilePage() {
             </Card>
           </TabsContent>
         </Tabs>
+        )}
       </div>
     </div>
   );
