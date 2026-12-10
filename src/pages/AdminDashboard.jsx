@@ -38,27 +38,9 @@ export default function AdminDashboard() {
   };
 
   // البيانات
-  const { data: orphans = [] } = useQuery({
-    queryKey: ['orphans'],
-    queryFn: () => base44.entities.Orphan.list(),
-    enabled: !!user
-  });
-
-  const { data: donations = [] } = useQuery({
-    queryKey: ['donations'],
-    queryFn: () => base44.entities.Donation.list(),
-    enabled: !!user
-  });
-
-  const { data: systemLogs = [] } = useQuery({
-    queryKey: ['system-logs'],
+  const { data: systemLogs = [],isPending:logsPending,isError:logsError } = useQuery({
+    queryKey: ['system-logs',user?.id],
     queryFn: () => base44.entities.SystemLog.list('-created_date', 50),
-    enabled: !!user
-  });
-
-  const { data: bookmarks = [] } = useQuery({
-    queryKey: ['bookmarks'],
-    queryFn: () => base44.entities.Bookmark.list(),
     enabled: !!user
   });
 
@@ -73,15 +55,6 @@ export default function AdminDashboard() {
   if (!user || user.role !== 'admin') {
     return null;
   }
-
-  const stats = {
-    totalOrphans: orphans.length,
-    activeOrphans: orphans.filter(o => o.status === 'active').length,
-    totalDonations: donations.reduce((sum, d) => sum + (d.amount || 0), 0),
-    donationsCount: donations.length,
-    recentLogs: systemLogs.length,
-    totalBookmarks: bookmarks.length
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 p-6" dir="rtl">
@@ -107,25 +80,14 @@ export default function AdminDashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white p-6 shadow-xl">
-            <Heart className="w-10 h-10 mb-3" />
-            <p className="text-4xl font-bold mb-2">{stats.totalOrphans}</p>
-            <p className="text-lg">إجمالي الأيتام</p>
-            <p className="text-sm opacity-90 mt-1">نشط: {stats.activeOrphans}</p>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white p-6 shadow-xl">
-            <DollarSign className="w-10 h-10 mb-3" />
-            <p className="text-4xl font-bold mb-2">${stats.totalDonations}</p>
-            <p className="text-lg">إجمالي التبرعات</p>
-            <p className="text-sm opacity-90 mt-1">عدد: {stats.donationsCount}</p>
-          </Card>
+          <Card className="bg-white p-6 text-gray-900"><Heart className="mb-3 h-10 w-10"/><p className="font-bold">بيانات الأيتام</p><p className="text-sm">عرض البيانات الحساسة موقوف في هذه الواجهة إلى حين مراجعة الصلاحيات.</p></Card>
+          <Card className="bg-white p-6 text-gray-900"><DollarSign className="mb-3 h-10 w-10"/><p className="font-bold">سجلات التبرعات</p><p className="text-sm">لا نعرض إجمالي أموال غير مدقّق أو نعتبر السجلات إثبات تحويل.</p></Card>
 
           <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white p-6 shadow-xl">
             <TrendingUp className="w-10 h-10 mb-3" />
-            <p className="text-4xl font-bold mb-2">{stats.recentLogs}</p>
+            <p className="text-4xl font-bold mb-2">{logsPending||logsError?'—':systemLogs.length}</p>
             <p className="text-lg">سجلات النظام</p>
-            <p className="text-sm opacity-90 mt-1">آخر 50 إجراء</p>
+            <p className="text-sm opacity-90 mt-1">{logsError?'تعذر قراءة السجلات':logsPending?'جاري التحميل':'آخر 50 سجلًا بحد أقصى'}</p>
           </Card>
         </div>
 

@@ -1,0 +1,9 @@
+import {Link} from 'react-router-dom';
+import {BookOpen,Heart,Film,Clock} from 'lucide-react';
+const links=[
+ {title:'ما يحتاجه المسلم الجديد — المرئيات العربية',url:'https://islamhouse.com/ar/category/179666/videos/ar/1',detail:'مواد تعليمية أصلية من الناشر عن الوضوء والصلاة.'},
+ {title:'ما يحتاجه المسلم الجديد — جميع اللغات',url:'https://islamhouse.com/ar/category/179666/videos/showall/1/',detail:'مواد مرئية متعددة اللغات كما ينشرها IslamHouse.'}
+];
+export default function NewMuslim(){
+ return <div data-testid="new-muslim-guide" dir="rtl" className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6"><header className="rounded-2xl bg-emerald-950 p-6 text-white"><Heart className="mb-3 h-8 w-8 text-amber-200"/><h1 className="text-2xl font-bold">رفيق المسلم الجديد</h1><p className="mt-3 text-emerald-100">مسار للتعلم خطوة بخطوة من المصادر الأصلية، دون فتاوى آلية أو نصوص دينية مولّدة.</p></header><section className="space-y-3"><h2 className="text-lg font-bold">التعلم من الناشر</h2>{links.map(l=><a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="block space-y-1 rounded-xl border p-4"><span className="flex items-center gap-2 font-bold"><Film className="h-5 w-5"/>{l.title}</span><span className="block text-sm">{l.detail}</span><span className="block text-xs underline">IslamHouse.com — المصدر الأصلي</span></a>)}</section><section className="space-y-3"><h2 className="text-lg font-bold">أدوات ذِكر</h2><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{[['/quran','المصحف',BookOpen],['/prayertimes','مواقيت الصلاة',Clock],['/videos','المرئيات',Film],['/assistant','الباحث الموثق',BookOpen]].map(([url,title,Icon])=><Link key={url} to={url} className="flex min-h-11 items-center gap-2 rounded-xl border p-4 font-semibold"><Icon className="h-5 w-5"/>{title}</Link>)}</div></section><p className="text-sm">للمسائل الشخصية أو الفقهية، راجع أهل العلم المؤهلين. لا تحتاج إلى تسجيل حساب لتصفح هذه الروابط.</p></div>;
+}
