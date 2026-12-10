@@ -1,4 +1,4 @@
-name: Zekr exact offline Preview and Vite migration evidence
+name: Zekr unified Vite 8 and offline release browser acceptance
 on:
   push:
     branches: [qa/zekr-vite8-offline-acceptance]
@@ -13,12 +13,19 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
+      - name: Wait for the exact public preview to respond
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 'https://zekr-gp0u78hgv-zooka-ai1.vercel.app/tafsir' >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          exit 1
       - name: Verify actual hosted preview saving and offline reload
         run: |
           node --input-type=module <<'NODE'
           import {chromium} from 'playwright';
           import assert from 'node:assert/strict';
-          const SITE='https://zekr-6r5ktrnnv-zooka-ai1.vercel.app';
+          const SITE='https://zekr-gp0u78hgv-zooka-ai1.vercel.app';
           const browser=await chromium.launch({channel:'chrome',headless:true});
           try {
             const ctx=await browser.newContext({serviceWorkers:'allow'});
@@ -52,31 +59,36 @@ jobs:
             console.log('PASS: exact hosted Preview, source text and footnotes, explicit save, offline reload, and pinned attribution.');
           } finally {await browser.close();}
           NODE
-  vite8-lock:
+  chromium:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 948466947060373acd8c7a7d75afa70bf853565a
           persist-credentials: false
-      - name: Generate real candidate lock without touching repository branches
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
+      - name: Wait for the exact public preview to respond
         run: |
-          cp package-lock.json /tmp/zekr-original-lock.json
-          cp package.json /tmp/zekr-original-package.json
-          npm install --save-dev --save-exact --package-lock-only --ignore-scripts vite@8.1.5 @vitejs/plugin-react@6.0.3
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const a=JSON.parse(fs.readFileSync('/tmp/zekr-original-lock.json','utf8'));
-          const b=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
-          const old=a.packages,newer=b.packages;
-          const keys=[...new Set([...Object.keys(old),...Object.keys(newer)])].sort();
-          const delta=keys.filter(k=>JSON.stringify(old[k])!==JSON.stringify(newer[k])).map(k=>[k,newer[k]??null]);
-          console.log('ZEKR_LOCK_META '+JSON.stringify({count:delta.length,package:JSON.parse(fs.readFileSync('package.json','utf8')),version:b.lockfileVersion}));
-          for(const row of delta)console.log('ZEKR_LOCK_ROW '+JSON.stringify(row));
-          console.log('ZEKR_LOCK_END '+delta.length);
-          NODE
-          npm ci
-          npm ls vite @vitejs/plugin-react @base44/vite-plugin
-          node --test tests/*.test.js
-          npm run build
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 'https://zekr-gp0u78hgv-zooka-ai1.vercel.app/tafsir' >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - run: node tests/zekr-unified-release-browser.mjs chrome
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
+      - run: npx playwright install --with-deps webkit
+      - name: Wait for the exact public preview to respond
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 'https://zekr-gp0u78hgv-zooka-ai1.vercel.app/tafsir' >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - run: node tests/zekr-unified-release-browser.mjs webkit
