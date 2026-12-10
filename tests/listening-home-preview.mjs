@@ -1,0 +1,45 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const SITE='https://zekr-ai-git-feat-zekr-listening-home-zooka-ai1.vercel.app';
+const browser=await chromium.launch({channel:'chrome',headless:true});let failures=0;
+for(const p of [{name:'desktop',viewport:{width:1440,height:900},mobile:false},{name:'mobile',viewport:{width:390,height:844},mobile:true}]){
+ const ctx=await browser.newContext({viewport:p.viewport,isMobile:p.mobile,hasTouch:p.mobile});const page=await ctx.newPage();page.setDefaultTimeout(25000);
+ const requests=[];page.on('request',r=>{if(/\.(mp3|mp4)(\?|$)/i.test(r.url()))requests.push(r.url())});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+ const r=await page.goto(SITE+'/home',{waitUntil:'domcontentloaded',timeout:45000});assert.equal(r.status(),200);
+ await page.getByTestId('zekr-listening-home').waitFor();
+ await page.getByLabel('قارئ القائمة').waitFor();
+ assert.equal(requests.length,0,'media loaded before interaction');
+ await page.getByRole('button',{name:/قصار السور/}).click();
+ const mini=page.getByTestId('persistent-mini-player');await mini.waitFor();
+ await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="persistent-audio"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:30000});
+ await page.evaluate(()=>{window.qaAudio=document.querySelector('[data-testid="persistent-audio"]')});
+ await page.getByRole('link',{name:'المصحف',exact:true}).click();
+ await page.getByTestId('zekr-quran-home').waitFor();
+ assert.ok(await page.evaluate(()=>window.qaAudio===document.querySelector('[data-testid="persistent-audio"]')&&!window.qaAudio.paused));
+ await mini.getByRole('button',{name:'التالي',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-testid="persistent-audio"]').src.endsWith('/113.mp3'));
+ await mini.getByRole('button',{name:'السابق',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-testid="persistent-audio"]').src.endsWith('/112.mp3'));
+ await mini.getByRole('button',{name:'إغلاق المشغل'}).click();
+ assert.equal(await mini.count(),0);
+ await page.goto(SITE+'/home',{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:'تحميل فهرس IslamHouse'}).click();
+ const audioCard=page.getByRole('button',{name:/كتاب أنا المدنية - قراءة صوتية/});await audioCard.waitFor();await audioCard.click();
+ const src=page.getByRole('link',{name:'المادة الأصلية كاملة — IslamHouse.com'});
+ assert.equal(await src.getAttribute('href'),'https://islamhouse.com/ar/audios/2844667/');
+ const file=page.getByRole('button',{name:/الملف 1 من .* — تشغيل/}).first();await file.waitFor();
+ const oldCount=requests.length;await file.click();
+ await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="persistent-audio"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:30000});
+ assert.ok(requests.slice(oldCount).some(u=>u.includes('d1.islamhouse.com')));
+ await mini.getByRole('button',{name:'إغلاق المشغل'}).click();
+ const videoCard=page.getByRole('button',{name:/دبلوم تأهيل الدعاة للتعريف بالإسلام/});await videoCard.waitFor();await videoCard.click();
+ const videoPanel=page.locator('div').filter({has:page.getByRole('heading',{name:'دبلوم تأهيل الدعاة للتعريف بالإسلام',exact:true})}).filter({has:page.getByRole('button',{name:/الملف 1 من .* — تشغيل/})}).last();
+ await videoPanel.getByRole('button',{name:/الملف 1 من .* — تشغيل/}).first().click();
+ const v=page.locator('video');await v.waitFor();assert.match(await v.getAttribute('src'),/^https:\/\/d1\.islamhouse\.com\/.*\.mp4$/);
+ const width=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(width.doc<=width.view+2,JSON.stringify(width));
+ assert.deepEqual(errors,[]);console.log('PASS '+p.name+' lazy media, persistent audio, queue controls, verified IslamHouse files and source links');
+ }catch(e){failures++;console.error('FAIL '+p.name+' '+e.message.slice(0,1200));}await ctx.close();
+}
+await browser.close();if(failures)process.exitCode=1;
