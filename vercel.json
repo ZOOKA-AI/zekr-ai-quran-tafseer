@@ -1,3 +1,19 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|favicon.svg|manifest.json|tafsir-seed/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/((?!assets/|favicon.svg|manifest.json|tafsir-seed/|offline-library.html|offline-library.js|offline-library-sw.js|offline-store.js).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/offline-library-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ]
 }

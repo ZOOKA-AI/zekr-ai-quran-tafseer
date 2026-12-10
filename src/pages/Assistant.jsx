@@ -1,3 +1,4 @@
+import {OfflineLibraryControls} from '@/components/quran/OfflineLibraryControls';
 import {useState} from 'react';
 import QuranEncPanel from '@/components/quran/QuranEncPanel';
 import PartnerLibraryPanel from '@/components/quran/PartnerLibraryPanel';
@@ -26,5 +27,6 @@ export default function Assistant(){
     </form>
     <QuranEncPanel key={selection.surah+':'+selection.ayah} surah={selection.surah} ayah={selection.ayah}/>
     <PartnerLibraryPanel/>
+    <OfflineLibraryControls/>
   </div>;
 }
