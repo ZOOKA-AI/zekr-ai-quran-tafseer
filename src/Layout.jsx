@@ -1,4 +1,5 @@
 import {ListeningProvider} from '@/components/listening/ListeningProvider';
+import {RadioProvider} from '@/pages/Radio';
 import './mediaExperience.css';
 import React from 'react';
 import {Link} from 'react-router-dom';
@@ -73,6 +74,7 @@ export default function Layout({children,currentPageName}){
      </div>
      {menuOpen&&<nav id="zekr-menu" aria-label="جميع الأقسام" className="mx-auto grid max-w-7xl grid-cols-2 gap-1 rounded-b-xl bg-white px-3 py-3 sm:grid-cols-3 lg:grid-cols-5 dark:bg-slate-900">{displayNavItems.map(i=>navLink(i))}</nav>}
    </header>
+   <RadioProvider>
    <OfflineIndicator/>
    {['Home','Quran'].includes(currentPageName)&&<div data-zm-prayer={mediaRoute?true:undefined} className="mx-auto max-w-7xl px-3 pt-3"><PrayerQuickCard/></div>}
    <main id="main-content" className="min-w-0">{children}</main>
@@ -118,5 +120,6 @@ export default function Layout({children,currentPageName}){
         </div>
       </footer>
    <nav aria-label="التنقل السريع" className="sticky bottom-0 z-20 flex gap-1 border-t border-emerald-200 bg-white px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden dark:bg-slate-900 dark:border-emerald-800">{mobile.map(i=>navLink(i,true))}</nav>
+   </RadioProvider>
  </div></ListeningProvider></PrayerProvider>;
 }
