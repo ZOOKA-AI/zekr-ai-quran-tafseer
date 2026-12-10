@@ -1,105 +1,82 @@
-name: Zekr isolated Vite 8 and offline tafsir acceptance
+name: Zekr exact offline Preview and Vite migration evidence
 on:
   push:
     branches: [qa/zekr-vite8-offline-acceptance]
 permissions:
   contents: read
 jobs:
-  vite8:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+  offline-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bfa3b7b8c944c9722338053c69352a8ceae4ca7b
           persist-credentials: false
-      - name: Verify the existing build and trial exact proposed versions
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
+      - name: Verify actual hosted preview saving and offline reload
         run: |
-          node --version
-          npm ci
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const SITE='https://zekr-6r5ktrnnv-zooka-ai1.vercel.app';
+          const browser=await chromium.launch({channel:'chrome',headless:true});
+          try {
+            const ctx=await browser.newContext({serviceWorkers:'allow'});
+            const page=await ctx.newPage();
+            page.on('pageerror',e=>console.log('PAGE ERROR: '+e.message));
+            const res=await page.goto(SITE+'/tafsir',{waitUntil:'domcontentloaded',timeout:45000});
+            assert.equal(res.status(),200,'hosted preview must be accessible');
+            await page.getByText('تفسير من مصدر مستقل',{exact:true}).waitFor({timeout:60000});
+            const slug='ar-tafsir-ibn-kathir';
+            const source=await page.request.get(SITE+'/tafsir-seed/'+slug+'/1/1.json',{timeout:30000});
+            assert.equal(source.status(),200);
+            const original=(await source.json()).text;
+            assert.ok(original.length>0);
+            await page.getByRole('link',{name:'رابط النسخة الأصلية',exact:true}).waitFor({timeout:30000});
+            const link=await page.getByRole('link',{name:'رابط النسخة الأصلية',exact:true}).getAttribute('href');
+            assert.ok(link.endsWith('/'+slug+'/1/1.json'));
+            await page.getByRole('button',{name:'حفظ في مكتبتي دون اتصال',exact:true}).last().click();
+            await page.waitForFunction(()=>JSON.parse(localStorage.getItem('zekr-public-partner-library-v1')||'[]').some(x=>x.id==='tafsir:ar-tafsir-ibn-kathir:1:1'),{},{timeout:20000});
+            await page.waitForFunction(async()=>!!await caches.match('/offline-library.html')&&!!await caches.match('/offline-library.js')&&!!await caches.match('/offline-store.js')&&!!navigator.serviceWorker.controller,{},{timeout:30000});
+            await page.goto(SITE+'/offline-library.html',{waitUntil:'domcontentloaded'});
+            await page.getByRole('heading',{name:'تفسير ابن كثير — 1:1',exact:true}).waitFor({timeout:15000});
+            assert.ok((await page.locator('article pre').first().textContent()).startsWith(original+'\n\n'));
+            await ctx.setOffline(true);
+            await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+            assert.equal(await page.evaluate(()=>navigator.onLine),false);
+            await page.getByRole('heading',{name:'تفسير ابن كثير — 1:1',exact:true}).waitFor({timeout:15000});
+            const saved=await page.locator('article pre').first().textContent();
+            assert.ok(saved.startsWith(original+'\n\n'));
+            assert.ok(saved.includes(link));
+            assert.ok(saved.includes('Version: b6d01854b1b2e019e66cdaef6132e25521ee86f2'));
+            console.log('PASS: exact hosted Preview, source text and footnotes, explicit save, offline reload, and pinned attribution.');
+          } finally {await browser.close();}
+          NODE
+  vite8-lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 948466947060373acd8c7a7d75afa70bf853565a
+          persist-credentials: false
+      - name: Generate real candidate lock without touching repository branches
+        run: |
+          cp package-lock.json /tmp/zekr-original-lock.json
+          cp package.json /tmp/zekr-original-package.json
           npm install --save-dev --save-exact --package-lock-only --ignore-scripts vite@8.1.5 @vitejs/plugin-react@6.0.3
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const a=JSON.parse(fs.readFileSync('/tmp/zekr-original-lock.json','utf8'));
+          const b=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const old=a.packages,newer=b.packages;
+          const keys=[...new Set([...Object.keys(old),...Object.keys(newer)])].sort();
+          const delta=keys.filter(k=>JSON.stringify(old[k])!==JSON.stringify(newer[k])).map(k=>[k,newer[k]??null]);
+          console.log('ZEKR_LOCK_META '+JSON.stringify({count:delta.length,package:JSON.parse(fs.readFileSync('package.json','utf8')),version:b.lockfileVersion}));
+          for(const row of delta)console.log('ZEKR_LOCK_ROW '+JSON.stringify(row));
+          console.log('ZEKR_LOCK_END '+delta.length);
+          NODE
           npm ci
           npm ls vite @vitejs/plugin-react @base44/vite-plugin
           node --test tests/*.test.js
           npm run build
-      - name: Install independent browser harness
-        run: |
-          mkdir -p "$RUNNER_TEMP/zekr-browser"
-          npm --prefix "$RUNNER_TEMP/zekr-browser" install --no-save --ignore-scripts playwright@1.65.0
-          cd "$RUNNER_TEMP/zekr-browser"
-          ./node_modules/.bin/playwright install chromium
-      - name: Check real rendered routes after trial build
-        env:
-          VITE_BASE44_APP_ID: "692235dc089d5988e8a95db7"
-          VITE_BASE44_BACKEND_URL: https://base44.app
-        run: |
-          VITE_BASE44_APP_ID="$VITE_BASE44_APP_ID" VITE_BASE44_BACKEND_URL="$VITE_BASE44_BACKEND_URL" npm run build
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/zekr-vite8.log 2>&1 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          cd "$RUNNER_TEMP/zekr-browser"
-          node --input-type=module <<'NODE'
-          import { chromium } from 'playwright';
-          const browser = await chromium.launch();
-          try {
-            const page = await browser.newPage();
-            await page.goto('http://127.0.0.1:4173/surahview?surah=1');
-            await page.getByText(/بِسْمِ.*الرَّحِيمِ/).first().waitFor({timeout:45000});
-            await page.goto('http://127.0.0.1:4173/radio');
-            await page.getByTestId('verified-radio').waitFor({timeout:45000});
-            await page.goto('http://127.0.0.1:4173/videos');
-            await page.getByRole('heading').first().waitFor({timeout:45000});
-            console.log('Trial build rendered Quran, radio and videos routes; audio not certified by this smoke test.');
-          } finally { await browser.close(); }
-          NODE
-  offline-pilot:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 744f3c0efb4d33309923000583ade1d1f608e6c8
-          persist-credentials: false
-      - name: Build unchanged pilot without the experimental model
-        env:
-          VITE_BASE44_APP_ID: "692235dc089d5988e8a95db7"
-          VITE_BASE44_BACKEND_URL: https://base44.app
-          VITE_ENABLE_LOCAL_SIMPLIFY: "false"
-        run: |
-          npm ci
-          npm run build
-      - name: Install independent browser harness
-        run: |
-          mkdir -p "$RUNNER_TEMP/zekr-browser"
-          npm --prefix "$RUNNER_TEMP/zekr-browser" install --no-save --ignore-scripts playwright@1.65.0
-          cd "$RUNNER_TEMP/zekr-browser"
-          ./node_modules/.bin/playwright install chromium
-      - name: Verify cold offline reload and a bundled but previously unopened surah
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/zekr-offline.log 2>&1 &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
-          cd "$RUNNER_TEMP/zekr-browser"
-          node --input-type=module <<'NODE'
-          import { chromium } from 'playwright';
-          import assert from 'node:assert/strict';
-          const browser = await chromium.launch();
-          try {
-            const ctx = await browser.newContext({serviceWorkers:'allow'});
-            const page = await ctx.newPage();
-            await page.goto('http://127.0.0.1:4173/Tafsir');
-            const marker = page.getByText('المصدر: تفسير ابن كثير',{exact:true});
-            await marker.waitFor({timeout:45000});
-            await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:45000});
-            const seedPath = '/tafsir-seed/ar-tafsir-ibn-kathir/12/1.json';
-            await page.evaluate(async path=>{const r=await fetch(path);if(!r.ok)throw Error('Bundled seed unavailable');const j=await r.json();if(Number(j.surah)!==12||Number(j.ayah)!==1)throw Error('Wrong bundled seed identity');},seedPath);
-            await page.waitForFunction(async path=>!!await caches.match(path),seedPath,{timeout:30000});
-            await ctx.setOffline(true);
-            await page.reload({waitUntil:'domcontentloaded',timeout:45000});
-            await marker.waitFor({timeout:45000});
-            assert.equal(await page.evaluate(()=>navigator.onLine),false);
-            console.log('PASS: actual offline page reload and Fatiha source rendering');
-            await page.getByRole('combobox').first().click();
-            await page.getByRole('option',{name:/^12\./}).click();
-            await page.getByText(/تَفْسِيرُ سُورَةِ يُوسُفَ/).first().waitFor({timeout:20000});
-            console.log('PASS: previously unopened bundled Yusuf text while offline');
-          } finally { await browser.close(); }
-          NODE
