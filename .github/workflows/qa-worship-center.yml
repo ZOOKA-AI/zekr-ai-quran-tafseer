@@ -1,4 +1,4 @@
-name: Zekr exact worship center browser acceptance
+name: Zekr unified account and worship browser acceptance
 on:
   push:
     branches: [qa/zekr-worship-center-acceptance]
@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [worship-center-browser, profile-hosted-browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -13,4 +17,4 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
-      - run: node tests/worship-center-browser.mjs
+      - run: node tests/${{ matrix.script }}.mjs

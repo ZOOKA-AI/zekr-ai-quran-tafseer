@@ -1,10 +1,12 @@
 import {chromium,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const site='https://zekr-i55yldqju-zooka-ai1.vercel.app';
+const site='https://zekr-j5jm7egi6-zooka-ai1.vercel.app';
 const browser=await chromium.launch({channel:'chrome',headless:true});
 let failures=0;
 for(const profile of [{name:'desktop',opts:{viewport:{width:1440,height:900}}},{name:'Android emulation',opts:devices['Pixel 7']}]){
  const context=await browser.newContext({...profile.opts,timezoneId:'Asia/Dubai',serviceWorkers:'allow'});
+ // Suppress only the Vercel feedback toolbar on navigation in our own preview.
+ await context.route(site+'/**',route=>route.request().isNavigationRequest()?route.continue({headers:{...route.request().headers(),'x-vercel-skip-toolbar':'1'}}):route.continue());
  try{
   const page=await context.newPage();page.setDefaultTimeout(45000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
