@@ -3,7 +3,7 @@ import {toast} from 'sonner';
 import {quranEnc,attributedText} from '@/lib/quranEnc';
 import {hadeethEnc,hadithText} from '@/lib/hadeethEnc';
 import {islamHouse,islamHouseText} from '@/lib/islamHouse';
-import {listSnapshots,saveSnapshot} from '../../../public/offline-store.js';
+import {listSnapshots,saveSnapshot} from '@/lib/offlineStore';
 
 const changed='zekr-offline-library-change';
 function notify(){window.dispatchEvent(new Event(changed));}
