@@ -1,0 +1,20 @@
+name: Zekr exact startup and session acceptance
+on:
+  push:
+    branches: [qa/zekr-startup-acceptance]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [startup-browser, profile-hosted-browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
+      - run: node tests/${{ matrix.script }}.mjs
