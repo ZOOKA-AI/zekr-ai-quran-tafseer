@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Preserve the Vite 6 production syntax target during the Vite 8 migration.
+  build: { target: ['es2020','edge88','firefox78','chrome87','safari14'] },
   logLevel: 'error', // Suppress warnings, only show errors
   plugins: [
     base44({
