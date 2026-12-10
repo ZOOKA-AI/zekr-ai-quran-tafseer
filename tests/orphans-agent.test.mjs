@@ -4,6 +4,35 @@ import { Writable } from "node:stream";
 import { afterEach, beforeEach, test } from "node:test";
 import bridge from "../api/orphans-agent.mjs";
 const oldFetch = globalThis.fetch;
+const workloadHeader = "x-vercel-trusted-oidc-idp-token";
+const previousOidc = process.env.VERCEL_OIDC_TOKEN;
+const previousProject = process.env.VERCEL_PROJECT_ID;
+beforeEach(() => {
+  delete process.env.VERCEL_OIDC_TOKEN;
+  process.env.VERCEL_PROJECT_ID = "prj_unit";
+});
+afterEach(() => {
+  if (previousOidc === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+  else process.env.VERCEL_OIDC_TOKEN = previousOidc;
+  if (previousProject === undefined) delete process.env.VERCEL_PROJECT_ID;
+  else process.env.VERCEL_PROJECT_ID = previousProject;
+});
+function fixtureWorkload(claims = {}) {
+  const payload = {
+    environment: "preview",
+    project: "zekr-ai",
+    owner: "zooka-ai1",
+    project_id: "prj_unit",
+    iss: "https://oidc.vercel.com/zooka-ai1",
+    exp: Math.floor(Date.now() / 1000) + 300,
+    ...claims,
+  };
+  return (
+    "fixture." +
+    Buffer.from(JSON.stringify(payload)).toString("base64url") +
+    ".fixture"
+  );
+}
 const originalEnv = process.env.VERCEL_ENV;
 beforeEach(() => {
   process.env.VERCEL_ENV = "production";
@@ -59,6 +88,7 @@ function response() {
 test("validates the Base44 token only on its official app, then signs exact request bytes and streams records", async () => {
   const secret = "fixture-only-0123456789abcdef0123456789";
   process.env.ORPHANS_AGENT_BRIDGE_SECRET = secret;
+  process.env.VERCEL_OIDC_TOKEN = fixtureWorkload();
   const req = request(),
     res = response();
   let calls = 0;
@@ -78,6 +108,7 @@ test("validates the Base44 token only on its official app, then signs exact requ
     }
     assert.equal(url, "https://zooka-ai.com/api/orphans-agent");
     assert.notEqual(opts.headers.Authorization, req.headers.authorization);
+    assert.equal(opts.headers[workloadHeader], undefined);
     const [header, payload, mac] =
       opts.headers.Authorization.slice(7).split(".");
     const claims = JSON.parse(Buffer.from(payload, "base64url"));
@@ -188,9 +219,14 @@ test("a Preview deployment requires the paired portal and core alias, its own ho
     assert.equal(calls, 0);
     process.env.ORPHANS_AGENT_PREVIEW_BRIDGE_SECRET =
       "fixture-preview-key-for-bridge-transport";
+    req.headers[workloadHeader] = "browser-header-must-not-be-forwarded";
+    let expectedWorkload;
     globalThis.fetch = async (url, options) => {
-      if (url.startsWith("https://base44.app/"))
+      if (url.startsWith("https://base44.app/")) {
+        assert.equal(options.headers[workloadHeader], undefined);
         return Response.json({ id: "qa_fixture" });
+      }
+      assert.equal(options.headers[workloadHeader], expectedWorkload);
       assert.equal(url, platformOrigin + "/api/orphans-agent");
       const [h, c, s] = options.headers.Authorization.slice(7).split(".");
       assert.equal(
@@ -203,9 +239,20 @@ test("a Preview deployment requires the paired portal and core alias, its own ho
         headers: { "content-type": "application/x-ndjson" },
       });
     };
-    const pass = response();
-    await bridge(req, pass);
-    assert.equal(pass.statusCode, 200);
+    for (const [token, forward] of [
+      [undefined, false],
+      [fixtureWorkload({ environment: "production" }), false],
+      [fixtureWorkload({ project_id: "prj_other" }), false],
+      [fixtureWorkload({ exp: 1 }), false],
+      [fixtureWorkload(), true],
+    ]) {
+      if (token === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+      else process.env.VERCEL_OIDC_TOKEN = token;
+      expectedWorkload = forward ? token : undefined;
+      const pass = response();
+      await bridge(req, pass);
+      assert.equal(pass.statusCode, 200);
+    }
   } finally {
     for (const [key, value] of Object.entries(old)) {
       if (value === undefined) delete process.env[key];

@@ -15,9 +15,9 @@ jobs:
         with:
           persist-credentials: false
       - run: node --test tests/quranEnc.test.js tests/hadeethEnc.test.js tests/islamHouse.test.js tests/partner-source-only.test.js tests/partner-offline.test.js tests/ux-shell.test.js tests/partner-reporting.test.js tests/lazy-routes.test.js tests/partner-library.test.js tests/recitation-catalog.test.js tests/listening-media.test.js
+      - run: npm ci
       - name: Check the scoped Orphans Service bridge
         run: node --test tests/orphans-agent.test.mjs
       - run: node tests/live-partners.mjs
       - run: node tests/live-recitations.mjs
-      - run: npm ci
       - run: npm run build

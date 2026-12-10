@@ -1,3 +1,4 @@
+import { getVercelOidcTokenSync } from "@vercel/oidc";
 import { getZekrOrphansBinding } from "../config/orphans-binding.mjs";
 import { createHash, createHmac } from "node:crypto";
 import { once } from "node:events";
@@ -58,6 +59,38 @@ async function readCommand(req) {
   const json = JSON.stringify(body);
   if (Buffer.byteLength(json) > limit) throw new Error("invalid_body");
   return json;
+}
+
+function previewWorkloadHeaders() {
+  if (process.env.VERCEL_ENV !== "preview") return {};
+  try {
+    // Use only a currently issued workload token; never trigger local CLI
+    // refresh, reuse a browser-supplied header or send a production token.
+    const token = getVercelOidcTokenSync();
+    const parts = token.split(".");
+    if (parts.length !== 3 || token.length > 16_384) return {};
+    const claims = JSON.parse(
+      Buffer.from(parts[1], "base64url").toString("utf8")
+    );
+    if (
+      claims.environment !== "preview" ||
+      claims.project !== "zekr-ai" ||
+      claims.owner !== "zooka-ai1" ||
+      ![
+        "https://oidc.vercel.com",
+        "https://oidc.vercel.com/zooka-ai1",
+      ].includes(claims.iss) ||
+      !Number.isSafeInteger(claims.exp) ||
+      claims.exp <= Date.now() / 1000 ||
+      (process.env.VERCEL_PROJECT_ID &&
+        claims.project_id !== process.env.VERCEL_PROJECT_ID)
+    )
+      return {};
+    // The target project's Vercel edge verifies signature, trust and environment.
+    return { "x-vercel-trusted-oidc-idp-token": token };
+  } catch {
+    return {};
+  }
 }
 
 export default async function orphansAgent(req, res) {
@@ -126,6 +159,7 @@ export default async function orphansAgent(req, res) {
         method: "POST",
         headers: {
           Authorization: "Bearer " + signed,
+          ...previewWorkloadHeaders(),
           "Content-Type": "application/json",
           Accept: "application/x-ndjson",
         },
