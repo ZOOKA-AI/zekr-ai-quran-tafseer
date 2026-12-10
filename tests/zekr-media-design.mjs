@@ -1,6 +1,6 @@
 import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const SITE='https://zekr-i93kb1jfj-zooka-ai1.vercel.app';
+const SITE='https://zekr-puci3ezuv-zooka-ai1.vercel.app';
 const browser=process.argv[2]==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
 const profiles=process.argv[2]==='webkit'?[{name:'iOS WebKit emulation',options:devices['iPhone 13']}]:[{name:'desktop Chrome',options:{viewport:{width:1440,height:900}}},{name:'Android Chrome emulation',options:devices['Pixel 7']}];
 let failures=0;
