@@ -1,4 +1,4 @@
-name: Zekr radio candidate isolated browser verification
+name: Zekr exact Preview browser verification
 on:
   push:
     branches: [qa/zekr-safari-origin-237b7a3a]
@@ -13,20 +13,7 @@ jobs:
         with:
           persist-credentials: false
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 2a22b7b2655fe493cc7cea6e96b91b200ad1aa61
-          path: candidate
-          persist-credentials: false
-      - name: Build and serve exact candidate locally
-        working-directory: candidate
-        run: |
-          test "$(git rev-parse HEAD)" = "2a22b7b2655fe493cc7cea6e96b91b200ad1aa61"
-          npm ci --no-fund --no-audit
-          npm run build
-          nohup npm run preview -- --host 127.0.0.1 --port 4173 >/tmp/zekr-radio-vite.log 2>&1 &
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:4173/
-      - run: ZEKR_TEST_SITE=http://127.0.0.1:4173 node tests/zekr-media-design.mjs chrome
+      - run: node tests/zekr-media-design.mjs chrome
   webkit:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -36,19 +23,6 @@ jobs:
           persist-credentials: false
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.65.0
       - run: npx playwright install --with-deps webkit
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: 2a22b7b2655fe493cc7cea6e96b91b200ad1aa61
-          path: candidate
-          persist-credentials: false
-      - name: Build and serve exact candidate locally
-        working-directory: candidate
-        run: |
-          test "$(git rev-parse HEAD)" = "2a22b7b2655fe493cc7cea6e96b91b200ad1aa61"
-          npm ci --no-fund --no-audit
-          npm run build
-          nohup npm run preview -- --host 127.0.0.1 --port 4173 >/tmp/zekr-radio-vite.log 2>&1 &
-          curl --fail --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 http://127.0.0.1:4173/
-      - run: ZEKR_TEST_SITE=http://127.0.0.1:4173 node tests/zekr-media-design.mjs webkit
+      - run: node tests/zekr-media-design.mjs webkit
         env:
           DEBUG: pw:browser

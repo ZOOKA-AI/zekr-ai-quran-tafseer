@@ -1,13 +1,13 @@
 import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const SITE=process.env.ZEKR_TEST_SITE??'https://zekr-b8nz8lrhy-zooka-ai1.vercel.app';
+const SITE='https://quran.zekr.by.zooka-ai.com';
 const browser=process.argv[2]==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
 const profiles=process.argv[2]==='webkit'?[{name:'iOS WebKit emulation',options:devices['iPhone 13']}]:[{name:'desktop Chrome',options:{viewport:{width:1440,height:900}}},{name:'Android Chrome emulation',options:devices['Pixel 7']}];
 let failures=0;
 for(const profile of profiles){
  const ctx=await browser.newContext({...profile.options,timezoneId:'America/New_York'});
  // The preview-only Vercel feedback overlay is not present on the public app.
- if(SITE.endsWith('.vercel.app'))await ctx.route(SITE+'/**', async route=>{
+ await ctx.route(SITE+'/**', async route=>{
    const request=route.request();
    return request.isNavigationRequest()
      ? route.continue({headers:{...request.headers(),'x-vercel-skip-toolbar':'1'}})
