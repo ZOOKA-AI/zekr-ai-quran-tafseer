@@ -1,7 +1,9 @@
-// Only explicit public partner snapshots, never account data or tokens.
+// Only explicitly saved public-source snapshots, never account data or tokens.
 export const STORAGE_KEY='zekr-public-partner-library-v1';
 const MAX_ITEMS=100, MAX_BYTES=2*1024*1024;
-const SPECS={quran:{source:'QuranEnc.com',host:'quranenc.com'},hadith:{source:'HadeethEnc.com',host:'hadeethenc.com'},islamhouse:{source:'IslamHouse.com',host:'islamhouse.com'}};
+const SPECS={quran:{source:'QuranEnc.com',host:'quranenc.com'},hadith:{source:'HadeethEnc.com',host:'hadeethenc.com'},islamhouse:{source:'IslamHouse.com',host:'islamhouse.com'},tafsir:{source:'spa5k/tafsir_api',host:'cdn.jsdelivr.net'}};
+const TAFSIR_VERSION='b6d01854b1b2e019e66cdaef6132e25521ee86f2';
+const TAFSIR_NAMES={'ar-tafsir-ibn-kathir':'تفسير ابن كثير','ar-tafseer-al-saddi':'تفسير السعدي','ar-tafsir-al-tabari':'تفسير الطبري'};
 const keyOK=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
 const idOK=x=>typeof x==='string'&&/^[1-9][0-9]{0,9}$/.test(x);
 export function validateSnapshot(v){
@@ -12,6 +14,11 @@ export function validateSnapshot(v){
  if(!keyOK(a.key)||!Number.isInteger(a.surah)||a.surah<1||a.surah>114||!Number.isInteger(a.ayah)||a.ayah<1||a.ayah>286||typeof v.version!=='string'||!v.version.trim())throw Error('invalid-verse');
  id='quran:'+a.key+':'+a.surah+':'+a.ayah;
  if(u.pathname!=='/api/v1/translation/aya/'+a.key+'/'+a.surah+'/'+a.ayah)throw Error('wrong-url');
+ }else if(v.kind==='tafsir'){
+ if(!Object.hasOwn(TAFSIR_NAMES,a.slug)||!Number.isInteger(a.surah)||a.surah<1||a.surah>114||!Number.isInteger(a.ayah)||a.ayah<1||a.ayah>286||!Number.isInteger(a.fromAyah)||a.fromAyah<1||a.fromAyah>a.ayah||a.ayah-a.fromAyah>15||v.version!==TAFSIR_VERSION)throw Error('invalid-tafsir-ref');
+ id='tafsir:'+a.slug+':'+a.surah+':'+a.ayah;
+ if(v.title!==TAFSIR_NAMES[a.slug]+' — '+a.surah+':'+a.ayah||u.search||u.hash||u.pathname!=='/gh/spa5k/tafsir_api@'+TAFSIR_VERSION+'/tafsir/'+a.slug+'/'+a.surah+'/'+a.fromAyah+'.json')throw Error('wrong-url');
+ if(!v.text.includes('Version: '+TAFSIR_VERSION)||!v.text.includes(v.title)||!v.text.includes('آية المصدر: '+a.surah+':'+a.fromAyah))throw Error('missing-tafsir-reference');
  }else{
  if(!keyOK(a.language)||!idOK(a.id))throw Error('invalid-ref');
  id=v.kind+':'+a.language+':'+a.id;
@@ -20,7 +27,7 @@ export function validateSnapshot(v){
  }
  if(v.id!==id||!v.text.includes('Source: '+spec.source)||!v.text.includes(v.url))throw Error('missing-attribution');
  if(v.kind==='quran'&&(!v.text.includes('Version: '+v.version)||!v.text.includes(v.title)))throw Error('missing-version');
- return {id,kind:v.kind,source:v.source,title:v.title,url:v.url,version:v.kind==='quran'?v.version:null,text:v.text,savedAt:v.savedAt,ref:v.kind==='quran'?{key:a.key,surah:a.surah,ayah:a.ayah}:{id:a.id,language:a.language}};
+ return {id,kind:v.kind,source:v.source,title:v.title,url:v.url,version:['quran','tafsir'].includes(v.kind)?v.version:null,text:v.text,savedAt:v.savedAt,ref:v.kind==='quran'?{key:a.key,surah:a.surah,ayah:a.ayah}:v.kind==='tafsir'?{slug:a.slug,surah:a.surah,ayah:a.ayah,fromAyah:a.fromAyah}:{id:a.id,language:a.language}};
 }
 export function listSnapshots(storage=localStorage){
  const raw=storage.getItem(STORAGE_KEY);if(!raw)return [];
