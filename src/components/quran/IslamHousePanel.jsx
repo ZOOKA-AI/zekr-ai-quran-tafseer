@@ -1,0 +1,30 @@
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {islamHouse,islamHouseText} from '@/lib/islamHouse';
+import {toast} from 'sonner';
+export default function IslamHousePanel(){
+ const [id,setId]=useState('');
+ const [language,setLanguage]=useState('ar');
+ const [request,setRequest]=useState(null);
+ const result=useQuery({queryKey:['islamhouse',request?.id,request?.language],queryFn:()=>islamHouse.item(request.id,request.language),enabled:!!request,retry:false});
+ const item=result.isError||result.isFetching?null:result.data;
+ async function copy(){try{await navigator.clipboard.writeText(islamHouseText(item));toast.success('تم النسخ مع المصدر');}catch{toast.error('تعذر النسخ');}}
+ return <section className="space-y-3 rounded-lg border border-gray-200 p-3">
+ <h3 className="font-bold">مكتبة IslamHouse — فهرس المواد</h3>
+ <p className="text-sm">استرجاع عنوان المادة من المصدر، ثم فتح النص أو الملف الكامل مجانًا في صفحته الأصلية. لا نعرض ملخصًا مولّدًا أو نصًا مبتورًا.</p>
+ <form className="space-y-2" onSubmit={e=>{e.preventDefault();if(/^[1-9][0-9]{0,9}$/.test(id)&&/^[a-z]{2,3}$/.test(language))setRequest({id,language});}}>
+ <label className="block">رقم المادة<input required className="block w-full rounded border p-2" inputMode="numeric" pattern="[1-9][0-9]{0,9}" value={id} onChange={e=>{setId(e.target.value);setRequest(null);}}/></label>
+ <label className="block">رمز لغة الواجهة (مثل ar أو en)<input required className="block w-full rounded border p-2" pattern="[a-z]{2,3}" value={language} onChange={e=>{setLanguage(e.target.value);setRequest(null);}}/></label>
+ <button type="submit" className="rounded bg-emerald-700 px-4 py-2 text-white">استرجاع رابط المادة</button>
+ </form>
+ {result.isFetching&&<p>جاري الاسترجاع...</p>}
+ {result.isError&&<p role="alert">تعذر العثور على مادة مطابقة من المصدر.</p>}
+ {item&&<article className="space-y-2 rounded border p-3" dir="auto">
+ <h4 className="font-bold whitespace-pre-wrap">{item.title}</h4>
+ <p>Source: IslamHouse.com</p>
+ <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">فتح المادة الأصلية كاملة</a>
+ <button className="block underline" onClick={copy}>نسخ العنوان والمصدر</button>
+ </article>}
+ <a href="https://islamhouse.com/ar/" target="_blank" rel="noopener noreferrer" className="underline">تصفح المكتبة الأصلية</a>
+ </section>;
+}

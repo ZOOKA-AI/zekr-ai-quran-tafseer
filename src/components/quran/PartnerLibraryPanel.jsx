@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {hadeethEnc,hadithText} from '@/lib/hadeethEnc';
 import {toast} from 'sonner';
+import IslamHousePanel from './IslamHousePanel';
 export default function PartnerLibraryPanel(){
  const [open,setOpen]=useState(false);
  const [language,setLanguage]=useState('ar');
@@ -37,7 +38,7 @@ export default function PartnerLibraryPanel(){
  <div className="flex gap-4"><button className="underline" onClick={copy}>نسخ مع المصدر</button><button className="underline" onClick={share}>مشاركة مع المصدر</button></div>
  </article>}
  <a href="https://hadeethenc.com/ar/" target="_blank" rel="noopener noreferrer" className="block underline">فهرس الأحاديث في المصدر</a>
- <a href="https://islamhouse.com/ar/" target="_blank" rel="noopener noreferrer" className="block underline">مكتبة IslamHouse الأصلية (رابط خارجي؛ الربط المباشر لم يُفعّل بعد)</a>
+ <IslamHousePanel />
  </div>}
  </section>;
 }

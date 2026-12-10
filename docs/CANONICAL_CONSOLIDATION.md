@@ -5,3 +5,5 @@ Partner content is free to users, complete, unchanged and attributed at point of
 Run: node --test tests/quranEnc.test.js; npm ci; npm run build. Production deployment requires confirmation of actual Vercel project/domain and successful checks.
 
 Phase 2: HadeethEnc direct retrieval by ID and language, fixture tests, and CI build gate added. IslamHouse is an external source link only until item schema, canonical source links and display integrity are verified. No generated partner text. Live API/CORS and production domain verification remain mandatory.
+
+Phase 3: IslamHouse item navigation via documented public API, original full-material page link, no partial-body display. CI now probes live API schemas as well as unit tests and build. Offline datasets, browsing/search, all generative paths, full parity and production verification remain open. The integration uses a publicly documented developer key, not a private credential.
