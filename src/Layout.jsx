@@ -7,13 +7,15 @@ import OfflineIndicator from '@/components/offline/OfflineIndicator';
 import ThemeToggle from '@/components/ui/theme-toggle';
 import SystemStatus from '@/components/system/SystemStatus';
 import {Toaster} from 'sonner';
-import {base44} from '@/api/base44Client';
+import {useAuth} from '@/lib/AuthContext';
+import {prefetchPage} from '@/lib/lazyPages';
 
 export default function Layout({children,currentPageName}){
- const [isAdmin,setIsAdmin]=React.useState(false);
+ const {user,isAuthenticated}=useAuth();
+ const isAdmin=isAuthenticated&&user?.role==='admin';
  const [menuOpen,setMenuOpen]=React.useState(false);
  const menuButton=React.useRef(null);
- React.useEffect(()=>{let active=true;base44.auth.me().then(u=>{if(active)setIsAdmin(u?.role==='admin');}).catch(()=>{});return()=>{active=false;};},[]);
+
  React.useEffect(()=>{setMenuOpen(false);},[currentPageName]);
  React.useEffect(()=>{if(!menuOpen)return;const key=e=>{if(e.key==='Escape'){setMenuOpen(false);menuButton.current?.focus();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[menuOpen]);
   const navItems = [
@@ -48,7 +50,7 @@ export default function Layout({children,currentPageName}){
  const displayNavItems=isAdmin?[...publicItems,...navItems.filter(i=>['ImplementationChecklist','ProjectChart'].includes(i.path)),{name:'لوحة الإدارة',path:'AdminDashboard',icon:User}]:publicItems;
  const primary=publicItems.filter(i=>['Home','Quran','Tafsir','Assistant'].includes(i.path));
  const mobile=publicItems.filter(i=>['Home','Quran','Assistant','Profile'].includes(i.path));
- const navLink=(item,compact=false)=>{const Icon=item.icon;const active=currentPageName===item.path;return <Link key={item.path} to={createPageUrl(item.path)} aria-current={active?'page':undefined} onClick={()=>setMenuOpen(false)} className={'flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 '+(compact?'flex-1 flex-col justify-center gap-1 text-[11px]':'text-sm')+' '+(active?'bg-emerald-100 text-emerald-950 dark:bg-emerald-800 dark:text-white':'text-emerald-950 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-900')}><Icon className="h-4 w-4 shrink-0"/><span>{compact&&item.path==='Assistant'?'الباحث':item.name}</span></Link>;};
+ const navLink=(item,compact=false)=>{const Icon=item.icon;const active=currentPageName===item.path;return <Link key={item.path} to={createPageUrl(item.path)} aria-current={active?'page':undefined} onPointerEnter={()=>prefetchPage(item.path)} onFocus={()=>prefetchPage(item.path)} onClick={()=>setMenuOpen(false)} className={'flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 '+(compact?'flex-1 flex-col justify-center gap-1 text-[11px]':'text-sm')+' '+(active?'bg-emerald-100 text-emerald-950 dark:bg-emerald-800 dark:text-white':'text-emerald-950 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-900')}><Icon className="h-4 w-4 shrink-0"/><span>{compact&&item.path==='Assistant'?'الباحث':item.name}</span></Link>;};
  return <div className="min-h-screen min-w-0 bg-[#f5f8f5] text-gray-900 dark:bg-slate-950 dark:text-white" dir="rtl">
    <Toaster position="top-center" richColors visibleToasts={2}/>
    <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap'); body{font-family:Cairo,system-ui,sans-serif}.font-arabic{font-family:Amiri,serif;line-height:2}.font-urdu{font-family:'Noto Nastaliq Urdu',serif}`}</style>
