@@ -1,6 +1,6 @@
 import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const SITE='https://quran.zekr.by.zooka-ai.com';
+const SITE='https://zekr-b8nz8lrhy-zooka-ai1.vercel.app';
 const browser=process.argv[2]==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
 const profiles=process.argv[2]==='webkit'?[{name:'iOS WebKit emulation',options:devices['iPhone 13']}]:[{name:'desktop Chrome',options:{viewport:{width:1440,height:900}}},{name:'Android Chrome emulation',options:devices['Pixel 7']}];
 let failures=0;
@@ -111,6 +111,8 @@ for(const profile of profiles){
  page.on('response',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO HTTP',r.status(),r.url(),r.headers()['content-type']);});
  page.on('requestfailed',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO NETWORK',r.url(),r.failure()?.errorText);});
  await station.click();await audio.waitFor();
+ assert.equal(await audio.getAttribute('crossorigin'),'anonymous');
+ assert.equal(await radio.getByTestId('official-radio-source').getAttribute('href'),await audio.getAttribute('src'));
  assert.match(await audio.getAttribute('src'),/^https:\/\/(?:(?:www|backup)\.)?qurango\.net\/radio\//i);
  try{await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:20000});}catch{console.log('RADIO FIRST WAIT',JSON.stringify(await radioState()));await radio.getByRole('button',{name:'إعادة محاولة البث',exact:true}).click();await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:35000}).catch(async e=>{console.log('RADIO FINAL WAIT',JSON.stringify(await radioState()));throw e;});}
  console.log('PASS '+profile.name+' live publisher radio');
