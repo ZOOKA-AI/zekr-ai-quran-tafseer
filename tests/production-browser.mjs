@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {validVerse} from '../src/lib/quranEnc.js';
 const SITE='https://quran.zekr.by.zooka-ai.com';
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,channel:'chrome'});
 const failures=[];
 let total=0;
 async function run(name,fn){try{await fn();total++;console.log('PASS '+name)}catch(e){failures.push(name);console.error('FAIL '+name+': '+String(e.message).slice(0,600))}}
