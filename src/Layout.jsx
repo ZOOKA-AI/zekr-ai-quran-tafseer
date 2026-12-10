@@ -1,3 +1,4 @@
+import {ListeningProvider} from '@/components/listening/ListeningProvider';
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {createPageUrl} from '@/utils';
@@ -51,7 +52,7 @@ export default function Layout({children,currentPageName}){
  const primary=publicItems.filter(i=>['Home','Quran','Tafsir','Assistant'].includes(i.path));
  const mobile=publicItems.filter(i=>['Home','Quran','Assistant','Profile'].includes(i.path));
  const navLink=(item,compact=false)=>{const Icon=item.icon;const active=currentPageName===item.path;return <Link key={item.path} to={createPageUrl(item.path)} aria-current={active?'page':undefined} onPointerEnter={()=>prefetchPage(item.path)} onFocus={()=>prefetchPage(item.path)} onClick={()=>setMenuOpen(false)} className={'flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 '+(compact?'flex-1 flex-col justify-center gap-1 text-[11px]':'text-sm')+' '+(active?'bg-emerald-100 text-emerald-950 dark:bg-emerald-800 dark:text-white':'text-emerald-950 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-900')}><Icon className="h-4 w-4 shrink-0"/><span>{compact&&item.path==='Assistant'?'الباحث':item.name}</span></Link>;};
- return <PrayerProvider><div className="min-h-screen min-w-0 bg-[#f5f8f5] text-gray-900 dark:bg-slate-950 dark:text-white" dir="rtl">
+ return <PrayerProvider><ListeningProvider><div className="min-h-screen min-w-0 bg-[#f5f8f5] text-gray-900 dark:bg-slate-950 dark:text-white" dir="rtl">
    <Toaster position="top-center" richColors visibleToasts={2}/>
    <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap'); body{font-family:Cairo,system-ui,sans-serif}.font-arabic{font-family:Amiri,serif;line-height:2}.font-urdu{font-family:'Noto Nastaliq Urdu',serif}`}</style>
    <a href="#main-content" className="sr-only focus:not-sr-only focus:block focus:p-2">انتقل إلى المحتوى</a>
@@ -111,5 +112,5 @@ export default function Layout({children,currentPageName}){
         </div>
       </footer>
    <nav aria-label="التنقل السريع" className="sticky bottom-0 z-20 flex gap-1 border-t border-emerald-200 bg-white px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden dark:bg-slate-900 dark:border-emerald-800">{mobile.map(i=>navLink(i,true))}</nav>
- </div></PrayerProvider>;
+ </div></ListeningProvider></PrayerProvider>;
 }
