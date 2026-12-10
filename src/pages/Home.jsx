@@ -1,290 +1,47 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { createPageUrl } from '@/utils';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { BookOpen, Clock, Award, TrendingUp, Play, Users, Sparkles, Heart } from 'lucide-react';
-import { offlineStorage } from '../components/utils/offlineStorage';
-
-export default function HomePage() {
-  const [stats, setStats] = useState({ versesRead: 0, streak: 0 });
-  const [prayerTimes, setPrayerTimes] = useState(null);
-  const [nextPrayer, setNextPrayer] = useState({ name: '', time: '', remaining: '' });
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const localStats = offlineStorage.loadStats();
-    setStats(localStats);
-    
-    fetchPrayerTimes();
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (prayerTimes) {
-      calculateNextPrayer();
-    }
-  }, [prayerTimes, currentTime]);
-
-  const fetchPrayerTimes = async () => {
-    try {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(async (position) => {
-          const { latitude, longitude } = position.coords;
-          const date = new Date();
-          const response = await fetch(
-            `https://api.aladhan.com/v1/timings/${date.getDate()}-${date.getMonth() + 1}-${date.getFullYear()}?latitude=${latitude}&longitude=${longitude}&method=4`
-          );
-          const data = await response.json();
-          if (data.code === 200) {
-            setPrayerTimes(data.data.timings);
-          }
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching prayer times:', error);
-    }
-  };
-
-  const calculateNextPrayer = () => {
-    if (!prayerTimes) return;
-
-    const prayers = [
-      { name: 'الفجر', time: prayerTimes.Fajr },
-      { name: 'الظهر', time: prayerTimes.Dhuhr },
-      { name: 'العصر', time: prayerTimes.Asr },
-      { name: 'المغرب', time: prayerTimes.Maghrib },
-      { name: 'العشاء', time: prayerTimes.Isha }
-    ];
-
-    const now = currentTime;
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    for (let prayer of prayers) {
-      const [hours, minutes] = prayer.time.split(':').map(Number);
-      const prayerMinutes = hours * 60 + minutes;
-
-      if (prayerMinutes > currentMinutes) {
-        const diff = prayerMinutes - currentMinutes;
-        const hoursLeft = Math.floor(diff / 60);
-        const minutesLeft = diff % 60;
-        
-        setNextPrayer({
-          name: prayer.name,
-          time: prayer.time,
-          remaining: `${hoursLeft}س ${minutesLeft}د`
-        });
-        return;
-      }
-    }
-
-    // If no prayer left today, show Fajr
-    const [hours, minutes] = prayers[0].time.split(':').map(Number);
-    const prayerMinutes = hours * 60 + minutes;
-    const diff = (24 * 60 - currentMinutes) + prayerMinutes;
-    const hoursLeft = Math.floor(diff / 60);
-    const minutesLeft = diff % 60;
-    
-    setNextPrayer({
-      name: prayers[0].name,
-      time: prayers[0].time,
-      remaining: `${hoursLeft}س ${minutesLeft}د`
-    });
-  };
-
-  const formatTime = () => {
-    return currentTime.toLocaleTimeString('ar-SA', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true
-    });
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-6" dir="rtl">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 mb-2">السلام عليكم ورحمة الله</h1>
-          <p className="text-2xl text-emerald-600 font-bold">{formatTime()}</p>
-        </div>
-
-        {/* Next Prayer Card */}
-        {nextPrayer.name && (
-          <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white p-8 mb-8 shadow-2xl border-4 border-amber-400 text-center">
-            <div className="flex items-center justify-center gap-4 mb-4">
-              <Clock className="w-12 h-12" />
-              <div>
-                <p className="text-xl font-bold">الصلاة القادمة</p>
-                <h2 className="text-5xl font-bold">{nextPrayer.name}</h2>
-              </div>
-            </div>
-            <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-4 inline-block">
-              <p className="text-3xl font-bold mb-1">{nextPrayer.time}</p>
-              <p className="text-xl">متبقي: {nextPrayer.remaining}</p>
-            </div>
-          </Card>
-        )}
-
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card className="bg-white p-6 shadow-xl border-2 border-emerald-300 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center">
-                <BookOpen className="w-8 h-8 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-4xl font-bold text-emerald-600">{stats.versesRead}</p>
-                <p className="text-gray-700 font-semibold">آية مقروءة</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="bg-white p-6 shadow-xl border-2 border-amber-300 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center">
-                <TrendingUp className="w-8 h-8 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-4xl font-bold text-amber-600">{stats.streak}</p>
-                <p className="text-gray-700 font-semibold">يوم متتالي</p>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="bg-white p-6 shadow-xl border-2 border-purple-300 hover:scale-105 transition-transform">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center">
-                <Award className="w-8 h-8 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-4xl font-bold text-purple-600">0</p>
-                <p className="text-gray-700 font-semibold">إنجازات</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Link to={createPageUrl('Quran')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-emerald-300 h-full">
-              <div className="text-center">
-                <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <BookOpen className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold mb-2">اقرأ القرآن</h3>
-                <p className="text-sm opacity-90">114 سورة • 30 جزء</p>
-                <p className="text-xs mt-2 opacity-75">تصفح وقراءة المصحف الكامل</p>
-              </div>
-            </Card>
-          </Link>
-
-          <Link to={createPageUrl('Kids')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-pink-500 to-purple-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-pink-300 h-full">
-              <div className="text-center">
-                <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Users className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold mb-2">ركن الأطفال</h3>
-                <p className="text-sm opacity-90">التعلم مع ذِكر</p>
-                <p className="text-xs mt-2 opacity-75">تعليم تفاعلي للأطفال</p>
-              </div>
-            </Card>
-          </Link>
-
-          <Link to={createPageUrl('Tilawa')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-blue-300 h-full">
-              <div className="text-center">
-                <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Play className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold mb-2">استمع للتلاوة</h3>
-                <p className="text-sm opacity-90">8 قراء مشهورين</p>
-                <p className="text-xs mt-2 opacity-75">تلاوات مباشرة بجودة عالية</p>
-              </div>
-            </Card>
-          </Link>
-
-          <Link to={createPageUrl('MemorizationPlan')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-amber-300 h-full">
-              <div className="text-center">
-                <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Sparkles className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold mb-2">خطة الحفظ</h3>
-                <p className="text-sm opacity-90">3 برامج حفظ</p>
-                <p className="text-xs mt-2 opacity-75">برنامج حفظ منظم ومتابعة</p>
-              </div>
-            </Card>
-          </Link>
-
-          <Link to={createPageUrl('OrphansService')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-amber-300 h-full">
-              <div className="text-center">
-                <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <Heart className="w-10 h-10" />
-                </div>
-                <h3 className="text-2xl font-bold mb-2">خدمة الأيتام</h3>
-                <p className="text-sm opacity-90">صدقة جارية 🤲</p>
-                <p className="text-xs mt-2 opacity-75">تسجيل أيتام • تبرعات</p>
-              </div>
-            </Card>
-          </Link>
-        </div>
-
-        {/* More Quick Links */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-          <Link to={createPageUrl('Duaa')}>
-            <Button className="w-full h-20 bg-white hover:bg-gray-50 text-gray-900 font-bold shadow-lg border-2 border-purple-200 hover:border-purple-400 transition-all">
-              <div className="text-center">
-                <div className="text-2xl mb-1">🤲</div>
-                <div className="text-sm">الأدعية</div>
-              </div>
-            </Button>
-          </Link>
-
-          <Link to={createPageUrl('Adhkar')}>
-            <Button className="w-full h-20 bg-white hover:bg-gray-50 text-gray-900 font-bold shadow-lg border-2 border-green-200 hover:border-green-400 transition-all">
-              <div className="text-center">
-                <div className="text-2xl mb-1">📿</div>
-                <div className="text-sm">الأذكار</div>
-              </div>
-            </Button>
-          </Link>
-
-          <Link to={createPageUrl('Radio')}>
-            <Button className="w-full h-20 bg-white hover:bg-gray-50 text-gray-900 font-bold shadow-lg border-2 border-blue-200 hover:border-blue-400 transition-all">
-              <div className="text-center">
-                <div className="text-2xl mb-1">📻</div>
-                <div className="text-sm">الراديو</div>
-              </div>
-            </Button>
-          </Link>
-
-          <Link to={createPageUrl('Stats')}>
-            <Button className="w-full h-20 bg-white hover:bg-gray-50 text-gray-900 font-bold shadow-lg border-2 border-amber-200 hover:border-amber-400 transition-all">
-              <div className="text-center">
-                <div className="text-2xl mb-1">📊</div>
-                <div className="text-sm">الإحصائيات</div>
-              </div>
-            </Button>
-          </Link>
-        </div>
-
-        {/* Today's Verse */}
-        <Card className="bg-white p-8 shadow-2xl border-4 border-emerald-300">
-          <h3 className="text-3xl font-bold text-gray-900 mb-6 text-center">🌸 آية اليوم 🌸</h3>
-          <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl p-8 border-2 border-emerald-200">
-            <p className="text-4xl text-center font-arabic leading-loose text-gray-900 mb-4">
-              ﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾
-            </p>
-            <p className="text-center text-gray-700 text-lg font-semibold">سورة المزمل - الآية 4</p>
-          </div>
-        </Card>
-      </div>
-    </div>
-  );
+import {useMemo,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {Link} from 'react-router-dom';
+import {BookOpen,Headphones,Play,Film,Library,Clock,Heart,Users,Search,ArrowLeft} from 'lucide-react';
+import {ALL_SURAHS} from '../components/quran/QuranData';
+import {loadRecitations} from '@/lib/recitationCatalog';
+import {loadPartnerMedia,loadMediaFiles,quranTrack} from '@/lib/listeningMedia';
+import {useListening} from '@/components/listening/ListeningProvider';
+import {createPageUrl} from '@/utils';
+const shelves=[{title:'قصار السور',sub:'جلسة استماع قصيرة',numbers:[112,113,114,108,109]},{title:'ورد المساء',sub:'اختيارات للاستماع وليست وردًا تعبديًا مأثورًا',numbers:[67,55,36]},{title:'من بداية المصحف',sub:'استماع متسلسل حسب السور',numbers:[1,2,3,4,5,6]}];
+const fastLinks=[['Quran','المصحف',BookOpen],['Tafsir','التفسير',BookOpen],['PrayerTimes','الصلاة',Clock],['Adhkar','الأذكار',Heart],['Kids','الأطفال',Users],['OrphansService','خدمة الأيتام',Heart],['MemorizationPlan','خطة الحفظ',BookOpen],['Radio','الإذاعات',Headphones],['Stats','الإحصائيات',Library],['Duaa','الأدعية',Heart]];
+function Shelf({title,children}){return <section className="space-y-3"><h2 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">{title}</h2><div className="flex snap-x gap-3 overflow-x-auto pb-2">{children}</div></section>}
+const tile='flex w-40 shrink-0 snap-start flex-col rounded-2xl border border-emerald-200 bg-white p-3 text-right text-emerald-950 dark:border-emerald-800 dark:bg-slate-900 dark:text-white sm:w-52';
+function MediaShelf({type,enabled}){
+ const player=useListening(),[selected,setSelected]=useState(null),[video,setVideo]=useState(null);
+ const list=useQuery({queryKey:['partner-media',type],queryFn:()=>loadPartnerMedia(type),enabled,staleTime:300000,retry:false});
+ const details=useQuery({queryKey:['partner-media-files',selected?.id,type],queryFn:()=>loadMediaFiles(selected),enabled:!!selected,staleTime:300000,retry:false});
+ const files=details.data||[];
+ return <section className="space-y-3"><Shelf title={type==='audios'?'دروس ومواد صوتية من IslamHouse':'مرئيات إسلامية من IslamHouse'}>
+ {!enabled&&<p className="text-sm">اختر تحميل المكتبة من المصدر.</p>}{list.isFetching&&<p role="status">جاري تحميل الفهرس…</p>}{list.isError&&<button onClick={()=>list.refetch()} className="underline">تعذر الاتصال — إعادة المحاولة</button>}
+ {(list.data||[]).map(c=><button key={c.id} onClick={()=>{setSelected(c);setVideo(null);}} className={tile}><div className="mb-3 grid aspect-video place-items-center rounded-xl bg-emerald-100 text-emerald-800">{type==='audios'?<Headphones/>:<Film/>}</div><span className="font-semibold text-sm leading-relaxed">{c.title}</span><span className="mt-auto pt-2 text-xs text-emerald-700 dark:text-emerald-300">IslamHouse.com</span></button>)}
+ </Shelf>{selected&&<div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 text-gray-900 dark:bg-slate-900 dark:text-white"><h3 className="font-bold">{selected.title}</h3><a href={selected.url} target="_blank" rel="noopener noreferrer" className="block text-sm underline">المادة الأصلية كاملة — IslamHouse.com</a>
+ {details.isFetching&&<p role="status">جاري جلب الملفات الأصلية…</p>}{details.isError&&<p role="alert">تعذر جلب الملفات؛ يمكنك فتح المصدر الأصلي.</p>}
+ {details.isSuccess&&!files.length&&<p>لا يوجد تسجيل مباشر مدعوم؛ افتح المادة الأصلية.</p>}
+ {files.map((f,i)=><button key={f.id} className="ml-2 rounded-lg border border-emerald-200 px-3 py-2 text-sm" onClick={()=>{if(f.kind==='audio'){player.start(files,i);}else{player.stop();setVideo(f);}}}>{f.subtitle} — تشغيل</button>)}
+ {video&&<div><video key={video.id} src={video.url} controls playsInline preload="none" className="w-full rounded-lg bg-black" onPlay={player.stop}/><a href={video.source} className="text-xs underline">المصدر الأصلي</a></div>}
+ </div>}</section>
+}
+export default function HomePage(){
+ const player=useListening(),[name,setName]=useState(''),[selected,setSelected]=useState(''),[partner,setPartner]=useState(false);
+ const catalog=useQuery({queryKey:['verified-recitation-catalog'],queryFn:()=>loadRecitations(),staleTime:3600000,retry:false});
+ const choices=useMemo(()=>{const all=catalog.data||[];return all.filter(x=>x.edition==='حفص عن عاصم - مرتل');},[catalog.data]);
+ const choice=choices.find(x=>x.id===selected)||choices.find(x=>x.reciter.includes('العفاسي'))||choices[0];
+ const filtered=choices.filter(c=>c.reciter.includes(name.trim()));
+ function playlist(numbers){if(!choice)return;const tracks=numbers.filter(n=>choice.surahs.includes(n)).map(n=>quranTrack(choice,ALL_SURAHS.find(s=>s.number===n)));if(tracks.length)player.start(tracks);}
+ return <div data-testid="zekr-listening-home" className="mx-auto max-w-7xl space-y-7 px-3 py-5 sm:px-6" dir="rtl">
+ <header className="rounded-3xl bg-emerald-950 p-6 text-white sm:p-9"><p className="text-sm text-amber-200">ذِكر | استماع ومعرفة</p><h1 className="mt-2 text-3xl font-bold sm:text-5xl">رفيقك مع القرآن والسنة</h1><p className="mt-3 max-w-xl text-sm leading-relaxed text-emerald-100">اختر تلاوة أو مادة من المصدر الأصلي. لا إعلانات داخلية ولا توليد للنصوص الإسلامية.</p><div className="mt-5 flex flex-wrap gap-2"><button disabled={!choice} onClick={()=>playlist([1])} className="flex items-center gap-2 rounded-xl bg-amber-200 px-4 py-3 font-bold text-emerald-950 disabled:opacity-60"><Play className="h-4 w-4"/>ابدأ بسورة الفاتحة</button><Link to={createPageUrl('Quran')} className="rounded-xl border border-emerald-400 px-4 py-3">اقرأ القرآن</Link></div></header>
+ <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{fastLinks.map(([path,title,Icon])=><Link key={path} to={createPageUrl(path)} className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white p-3 text-sm font-semibold text-emerald-950 dark:bg-slate-900 dark:text-emerald-100"><Icon className="h-5 w-5 shrink-0 text-emerald-700"/>{title}</Link>)}</div>
+ {catalog.isFetching&&<p role="status">جاري تحميل فهرس القراء…</p>}{catalog.isError&&<button onClick={()=>catalog.refetch()} className="underline">إعادة تحميل فهرس القراء</button>}
+ {choice&&<><section className="space-y-2"><h2 className="font-bold text-lg">اختر القارئ لقوائمك</h2><label className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-white p-2 text-gray-900"><Search className="h-4 w-4"/><input aria-label="البحث عن قارئ" value={name} onChange={e=>setName(e.target.value)} placeholder="اسم القارئ" className="w-full bg-transparent p-1 outline-none"/></label><select aria-label="قارئ القائمة" className="w-full rounded-xl border border-emerald-200 bg-white p-3 text-gray-900" value={choice.id} onChange={e=>setSelected(e.target.value)}>{!filtered.some(x=>x.id===choice.id)&&<option value={choice.id}>{choice.reciter}</option>}{filtered.map(c=><option key={c.id} value={c.id}>{c.reciter}</option>)}</select></section>
+ <Shelf title="قوائم التلاوة">{shelves.map((s,i)=><button key={s.title} className={tile} onClick={()=>playlist(s.numbers)}><div className={'mb-3 grid aspect-square place-items-center rounded-xl '+['bg-emerald-900 text-amber-200','bg-amber-100 text-emerald-900','bg-emerald-100 text-emerald-900'][i]}><BookOpen className="h-10 w-10"/><Play className="h-5 w-5"/></div><strong>{s.title}</strong><span className="mt-1 text-xs text-gray-600 dark:text-gray-300">{s.sub}</span><span className="mt-auto pt-2 text-xs">{choice.reciter}</span></button>)}</Shelf>
+ <Shelf title="استمع لسورة">{[1,5,18,36,55,67,112,113,114].filter(n=>choice.surahs.includes(n)).map(n=><button className={tile} key={n} onClick={()=>playlist([n])}><div className="mb-2 grid aspect-video place-items-center rounded-xl bg-emerald-50 text-emerald-800"><Play/></div><strong>سورة {ALL_SURAHS.find(s=>s.number===n).name}</strong><span className="text-xs">{choice.reciter}</span></button>)}</Shelf><p className="text-xs text-gray-600 dark:text-gray-300">مصدر التسجيلات القرآنية: <a href="https://www.mp3quran.net/ar" className="underline">MP3Quran.net</a> (مصدر مستقل). لا نغيّر التسجيلات أو نخلط القراء.</p></>}
+ <section className="rounded-2xl bg-emerald-50 p-4 text-emerald-950 dark:bg-emerald-900 dark:text-white"><h2 className="font-bold">مكتبة الشريك المسموعة والمرئية</h2><p className="mt-1 text-sm">يُسترجع العنوان الأصلي، وتُعرض الملفات المتاحة كما نُشرت، مع رابط المادة الكاملة. لا تُحمّل الوسائط حتى تختار تشغيلها.</p>{!partner&&<button onClick={()=>setPartner(true)} className="mt-3 rounded-xl bg-emerald-800 px-4 py-2 text-white">تحميل فهرس IslamHouse</button>}</section>
+ <MediaShelf type="audios" enabled={partner}/><MediaShelf type="videos" enabled={partner}/>
+ <section className="rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 dark:bg-slate-900 dark:text-white"><h2 className="font-bold">الأحاديث والترجمات والمكتبة المحفوظة</h2><Link to={createPageUrl('Assistant')} className="mt-2 inline-flex items-center gap-2 underline">الباحث الموثق <ArrowLeft className="h-4 w-4"/></Link></section>
+ </div>;
 }
