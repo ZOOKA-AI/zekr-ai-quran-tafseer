@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {islamHouse,islamHouseText} from '@/lib/islamHouse';
 import {toast} from 'sonner';
+import {downloadOfflineText} from '@/lib/partnerOffline';
 export default function IslamHousePanel(){
  const [id,setId]=useState('');
  const [language,setLanguage]=useState('ar');
@@ -24,6 +25,8 @@ export default function IslamHousePanel(){
  <p>Source: IslamHouse.com</p>
  <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">فتح المادة الأصلية كاملة</a>
  <button className="block underline" onClick={copy}>نسخ العنوان والمصدر</button>
+ <button type="button" className="block underline" onClick={()=>downloadOfflineText(islamHouseText(item),`islamhouse-link-${item.id}`)}>حفظ عنوان ورابط المادة</button>
+ <p className="text-xs">هذا الملف يحفظ العنوان والرابط فقط؛ فتح المادة الأصلية يحتاج إلى اتصال.</p>
  </article>}
  <a href="https://islamhouse.com/ar/" target="_blank" rel="noopener noreferrer" className="underline">تصفح المكتبة الأصلية</a>
  </section>;

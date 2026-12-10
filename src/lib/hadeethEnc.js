@@ -10,7 +10,7 @@ export function parseHadith(data, language, id) {
       !data.translations.every(langOK) || !data.translations.includes(language)) {
     throw new Error('invalid-hadith');
   }
-  for (const field of ['attribution','grade','reference']) {
+  for (const field of ['hadeeth_intro','attribution','grade','reference']) {
     if (data[field] != null && typeof data[field] !== 'string') throw new Error('invalid-'+field);
   }
   if (data.hints != null && (!Array.isArray(data.hints) || !data.hints.every(x=>typeof x==='string'))) throw new Error('invalid-hints');
@@ -23,7 +23,7 @@ export function parseHadith(data, language, id) {
 }
 export function hadithText(item) {
   const d=item.record;
-  return [d.title,d.hadeeth,d.attribution,d.grade,d.explanation,
+  return [d.title,d.hadeeth_intro,d.hadeeth,d.attribution,d.grade,d.explanation,
     ...(d.hints||[]),...(d.words_meanings||[]).map(x=>x.word+'\n'+x.meaning),
     d.reference,'Source: HadeethEnc.com',item.url].filter(x=>typeof x==='string'&&x.length).join('\n\n');
 }

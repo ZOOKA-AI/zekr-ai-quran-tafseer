@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { quranEnc, validVerse, attributedText } from '@/lib/quranEnc';
 import { toast } from 'sonner';
+import { downloadOfflineText } from '@/lib/partnerOffline';
 
 export default function QuranEncPanel({surah, ayah}) {
   const [open,setOpen]=useState(false);
@@ -47,9 +48,10 @@ export default function QuranEncPanel({surah, ayah}) {
           <p>Version: {item.version}</p>
           <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي</a>
         </footer>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-4">
           <button className="underline" onClick={copy}>نسخ مع المصدر</button>
           <button className="underline" onClick={share}>مشاركة مع المصدر</button>
+          <button type="button" className="underline" onClick={()=>downloadOfflineText(attributedText(item),`quranenc-${item.key}-${item.surah}-${item.ayah}`)}>تنزيل النص للقراءة دون اتصال</button>
         </div>
       </article>}
     </div>}
