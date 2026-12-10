@@ -1,25 +1,21 @@
 import './App.css'
+import { Suspense } from 'react'
+import Layout from './Layout.jsx'
+import { Pages, mainPageKey, pageKeyForPath } from './lib/lazyPages'
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import VisualEditAgent from '@/lib/VisualEditAgent'
 import NavigationTracker from '@/lib/NavigationTracker'
-import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
-const { Pages, Layout, mainPage } = pagesConfig;
-const mainPageKey = mainPage ?? Object.keys(Pages)[0];
-const MainPage = mainPageKey ? Pages[mainPageKey] : <></>;
-
-const LayoutWrapper = ({ children, currentPageName }) => Layout ?
-  <Layout currentPageName={currentPageName}>{children}</Layout>
-  : <>{children}</>;
-
+const MainPage=Pages[mainPageKey];
+function RouteLoading(){return <div role="status" aria-live="polite" className="mx-auto min-h-[40vh] max-w-7xl px-4 py-8"><div className="h-4 w-32 animate-pulse rounded bg-emerald-100"/><p className="mt-4 text-sm text-gray-600 dark:text-gray-300">جاري فتح الصفحة…</p></div>}
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const location=useLocation();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -41,28 +37,18 @@ const AuthenticatedApp = () => {
     }
   }
 
-  // Render the main app
-  return (
-    <Routes>
-      <Route path="/" element={
-        <LayoutWrapper currentPageName={mainPageKey}>
-          <MainPage />
-        </LayoutWrapper>
-      } />
-      {Object.entries(Pages).map(([path, Page]) => (
-        <Route
-          key={path}
-          path={`/${path}`}
-          element={
-            <LayoutWrapper currentPageName={path}>
-              <Page />
-            </LayoutWrapper>
-          }
-        />
-      ))}
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
-  );
+  // Keep the shell mounted: only the route body waits for its chunk.
+  const currentPageName=pageKeyForPath(location.pathname);
+  if(!currentPageName)return <PageNotFound />;
+  return <Layout currentPageName={currentPageName}>
+    <Suspense fallback={<RouteLoading/>}>
+      <Routes>
+        <Route path="/" element={<MainPage/>}/>
+        {Object.entries(Pages).map(([path,Page])=><Route key={path} path={`/${path}`} element={<Page/>}/>)}
+        <Route path="*" element={<PageNotFound/>}/>
+      </Routes>
+    </Suspense>
+  </Layout>;
 };
 
 
@@ -76,7 +62,6 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
-        <VisualEditAgent />
       </QueryClientProvider>
     </AuthProvider>
   )
