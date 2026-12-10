@@ -53,7 +53,7 @@ export default function QuranPage(){
      {!filtered.length&&<p role="status" className="rounded-xl bg-white p-5 text-center text-gray-700">لم يتم العثور على سورة مطابقة.</p>}
    </section>
    <section className="rounded-xl border border-emerald-200 bg-white p-4 text-emerald-950 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-100">
-     <h2 className="font-bold">القراءة دون اتصال</h2><p className="mt-2 text-sm">يمكن تنزيل النصوص الموثقة المتاحة للقراءة دون اتصال، أما الاسترجاع الجديد فيحتاج إلى الإنترنت. مواد IslamHouse الكاملة تُفتح في المصدر الأصلي.</p>
+     <h2 className="font-bold">القراءة دون اتصال</h2><p className="mt-2 text-sm">يمكن تنزيل النصوص الموثقة المتاحة للقراءة دون اتصال، أما الاسترجاع الجديد فيحتاج إلى الإنترنت. مواد IslamHouse الكاملة تُفتح في المصدر الأصلي.</p><Link className="mt-3 inline-block underline" to={createPageUrl('Assistant')}>إعداد المكتبة دون اتصال</Link>
    </section>
    <section className="rounded-xl border border-emerald-200 bg-white p-5 text-center text-emerald-950 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-100">
      <h2 className="font-bold">صدقة جارية</h2><p className="mt-2 text-sm">على روح المرحومة جزبية عبد الرحيم هارون علي. اللهم اغفر لها وارحمها وعافها واعف عنها.</p><p className="mt-2 text-sm">محتوى الشركاء متاح مجانًا. شارك رابط ذِكر مع من تحب.</p>

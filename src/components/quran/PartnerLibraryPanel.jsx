@@ -1,3 +1,4 @@
+import {SavePartnerSnapshot} from '@/components/quran/OfflineLibraryControls';
 import { partnerReportLink } from '@/lib/partnerReporting';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
@@ -37,7 +38,7 @@ export default function PartnerLibraryPanel(){
  {(d.words_meanings||[]).map((x,i)=><div key={i} className="whitespace-pre-wrap"><p>{x.word}</p><p>{x.meaning}</p></div>)}
  {d.reference&&<p className="whitespace-pre-wrap">{d.reference}</p>}
  <footer className="border-t pt-2"><p>Source: HadeethEnc.com</p><a href={item.url} target="_blank" rel="noopener noreferrer" className="underline">المصدر الأصلي</a><a className="block underline" href={partnerReportLink({source:item.source,url:item.url,reference:`${item.language} / ${item.id}`})}>الإبلاغ عن خطأ للمصدر</a></footer>
- <div className="flex flex-wrap gap-4"><button className="underline" onClick={copy}>نسخ مع المصدر</button><button className="underline" onClick={share}>مشاركة مع المصدر</button><button type="button" className="underline" onClick={()=>downloadOfflineText(hadithText(item),`hadeethenc-${item.language}-${item.id}`)}>تنزيل النص للقراءة دون اتصال</button></div>
+ <div className="flex flex-wrap gap-4"><button className="underline" onClick={copy}>نسخ مع المصدر</button><button className="underline" onClick={share}>مشاركة مع المصدر</button><button type="button" className="underline" onClick={()=>downloadOfflineText(hadithText(item),`hadeethenc-${item.language}-${item.id}`)}>تنزيل النص للقراءة دون اتصال</button><SavePartnerSnapshot kind="hadith" item={item}/></div>
  </article>}
  <a href="https://hadeethenc.com/ar/" target="_blank" rel="noopener noreferrer" className="block underline">فهرس الأحاديث في المصدر</a>
  <IslamHousePanel />

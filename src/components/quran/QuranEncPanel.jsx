@@ -1,3 +1,4 @@
+import {SavePartnerSnapshot} from '@/components/quran/OfflineLibraryControls';
 import { partnerReportLink } from '@/lib/partnerReporting';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -52,7 +53,7 @@ export default function QuranEncPanel({surah, ayah}) {
         <div className="flex flex-wrap gap-4">
           <button className="underline" onClick={copy}>نسخ مع المصدر</button>
           <button className="underline" onClick={share}>مشاركة مع المصدر</button>
-          <button type="button" className="underline" onClick={()=>downloadOfflineText(attributedText(item),`quranenc-${item.key}-${item.surah}-${item.ayah}`)}>تنزيل النص للقراءة دون اتصال</button>
+          <button type="button" className="underline" onClick={()=>downloadOfflineText(attributedText(item),`quranenc-${item.key}-${item.surah}-${item.ayah}`)}>تنزيل النص للقراءة دون اتصال</button><SavePartnerSnapshot kind="quran" item={item}/>
         </div>
       </article>}
     </div>}
