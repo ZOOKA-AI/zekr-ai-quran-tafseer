@@ -2,7 +2,7 @@ import {ListeningProvider} from '@/components/listening/ListeningProvider';
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {createPageUrl} from '@/utils';
-import {BookOpen,BookMarked,Home,User,Clock,MessageSquare,Mic,Sparkles,Volume2,Users,Book,Scroll,Star,Menu,X,Heart,Bell} from 'lucide-react';
+import {BookOpen,BookMarked,Home,User,Clock,MessageSquare,Mic,Sparkles,Volume2,Users,Book,Scroll,Star,Menu,X,Heart,Bell,Film} from 'lucide-react';
 import {PrayerProvider,PrayerQuickCard} from '@/components/prayer/PrayerProvider';
 import OfflineIndicator from '@/components/offline/OfflineIndicator';
 import ThemeToggle from '@/components/ui/theme-toggle';
@@ -22,6 +22,7 @@ export default function Layout({children,currentPageName}){
   const navItems = [
     { name: 'الرئيسية', path: 'Home', icon: Home },
     { name: 'القرآن', path: 'Quran', icon: BookOpen },
+    { name: 'المرئيات', path: 'Videos', icon: Film },
     { name: 'التفسير', path: 'Tafsir', icon: BookOpen },
     { name: 'قصص الأنبياء', path: 'Prophets', icon: Book },
     { name: 'السيرة', path: 'Seerah', icon: Scroll },
@@ -49,8 +50,8 @@ export default function Layout({children,currentPageName}){
 
  const publicItems=navItems.filter(i=>!['ImplementationChecklist','ProjectChart'].includes(i.path));
  const displayNavItems=isAdmin?[...publicItems,...navItems.filter(i=>['ImplementationChecklist','ProjectChart'].includes(i.path)),{name:'لوحة الإدارة',path:'AdminDashboard',icon:User}]:publicItems;
- const primary=publicItems.filter(i=>['Home','Quran','Tafsir','Assistant'].includes(i.path));
- const mobile=publicItems.filter(i=>['Home','Quran','Assistant','Profile'].includes(i.path));
+ const primary=publicItems.filter(i=>['Home','Quran','Videos','Tafsir','Assistant'].includes(i.path));
+ const mobile=publicItems.filter(i=>['Home','Quran','Videos','Assistant','Profile'].includes(i.path));
  const navLink=(item,compact=false)=>{const Icon=item.icon;const active=currentPageName===item.path;return <Link key={item.path} to={createPageUrl(item.path)} aria-current={active?'page':undefined} onPointerEnter={()=>prefetchPage(item.path)} onFocus={()=>prefetchPage(item.path)} onClick={()=>setMenuOpen(false)} className={'flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 '+(compact?'flex-1 flex-col justify-center gap-1 text-[11px]':'text-sm')+' '+(active?'bg-emerald-100 text-emerald-950 dark:bg-emerald-800 dark:text-white':'text-emerald-950 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-900')}><Icon className="h-4 w-4 shrink-0"/><span>{compact&&item.path==='Assistant'?'الباحث':item.name}</span></Link>;};
  return <PrayerProvider><ListeningProvider><div className="min-h-screen min-w-0 bg-[#f5f8f5] text-gray-900 dark:bg-slate-950 dark:text-white" dir="rtl">
    <Toaster position="top-center" richColors visibleToasts={2}/>
