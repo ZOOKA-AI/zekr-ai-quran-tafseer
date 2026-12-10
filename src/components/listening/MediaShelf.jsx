@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {useInfiniteQuery,useQuery,useQueryClient} from '@tanstack/react-query';
 import {Film,Headphones,Play,Search,Heart,ChevronLeft,X} from 'lucide-react';
 import MediaArtwork from './MediaArtwork';
@@ -8,7 +8,8 @@ import {findVideos,mergeVideoPages,videoShelves} from '@/lib/videoDiscovery';
 import {useListening} from '@/components/listening/ListeningProvider';
 import {readVideoLocal,writeVideoLocal,toggleFavorite,saveVideoPosition,savedPosition} from '@/lib/videoLocal';
 
-function useCallbackVideo(ref){return useCallback(el=>{const prior=ref.current;if(prior&&prior!==el){try{prior.pause();prior.removeAttribute('src');prior.load();}catch{}}ref.current=el;},[ref]);}
+function releaseVideo(prior){if(!prior)return;try{if(prior.hasAttribute('src')){prior.pause();prior.removeAttribute('src');prior.load();}}catch{}}
+function useCallbackVideo(ref){return useCallback(el=>{const prior=ref.current;if(prior&&prior!==el)releaseVideo(prior);ref.current=el;},[ref]);}
 
 const topicButtons=[['all','الكل'],['quran','قرآن وتفسير'],['prayer','العبادات'],['seerah','السيرة'],['lessons','دروس وتذكير']];
 const toneFor=c=>Number(c.id)%6;
@@ -25,6 +26,10 @@ export default function MediaShelf({type,enabled,discovery=false}){
  const detailRef=useRef(null),videoRef=useRef(null);
  function stopVideo(){const el=videoRef.current;if(el){try{el.pause()}catch{}}}
  const bindVideo=useCallbackVideo(videoRef);
+ // Suspense hides the old route before its replacement is ready. Release video
+ // resources at layout-effect cleanup, not only when the DOM ref detaches.
+ useLayoutEffect(()=>()=>releaseVideo(videoRef.current),[]);
+ useEffect(()=>{const cleanup=()=>releaseVideo(videoRef.current);window.addEventListener('pagehide',cleanup);return()=>window.removeEventListener('pagehide',cleanup);},[]);
  useEffect(()=>onAudioEvent(({action,except,source})=>{if((action==='requestStopOthers'&&except!=='zekr-video')||(action==='notifyStart'&&source!=='zekr-video'))stopVideo();}),[]);
  function startVideo(){player.stop();sendAudioEvent('requestStopOthers',{except:'zekr-video'});sendAudioEvent('notifyStart',{source:'zekr-video'});}
  useEffect(()=>{if(selected)detailRef.current?.scrollIntoView({block:'start',behavior:'auto'});},[selected]);
@@ -42,8 +47,8 @@ export default function MediaShelf({type,enabled,discovery=false}){
 
  const feed=browse?pages:list;
  const total=pages.data?.pages[0]?.total;
- const pick=(c)=>{stopVideo();resumeAt.current=0;setSelected(c);setVideo(null);setVideoError(false);setSaveMessage('');};
- function closeDetail(){stopVideo();setVideo(null);setSelected(null);setVideoError(false);}
+ const pick=(c)=>{releaseVideo(videoRef.current);resumeAt.current=0;setSelected(c);setVideo(null);setVideoError(false);setSaveMessage('');};
+ function closeDetail(){releaseVideo(videoRef.current);setVideo(null);setSelected(null);setVideoError(false);}
  function openLibrary(){setShowLibrary(v=>!v);}
  async function openFavorite(c){setOpeningFavorite(true);setSaveMessage('');try{const result=await loadPartnerVideoItem(c.id);queryClient.setQueryData(['partner-media-files',c.id,type],result.details);pick(result.card);}catch{setSaveMessage('تعذر جلب المادة المحفوظة من الناشر.');}finally{setOpeningFavorite(false);}}
  function chooseFile(f,i,resume=false){if(f.kind==='audio'){player.start(files,i);return;}player.stop();setVideoError(false);const time=resume?savedPosition(saved,selected,f):0;resumeAt.current=time;if(video?.url===f.url&&videoRef.current){const el=videoRef.current;try{el.currentTime=time;resumeAt.current=0;el.play().catch(()=>setVideoError(true));}catch{setVideoError(true);}return;}setVideo(f);}
