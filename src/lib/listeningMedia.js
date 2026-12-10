@@ -1,0 +1,31 @@
+import {recitationURL} from './recitationCatalog.js';
+const ROOT='https://api3.islamhouse.com/v3/paV29H2gm56kvLP';
+export function partnerMedia(data,type){
+ if(!['audios','videos'].includes(type)||!Array.isArray(data?.data))throw Error('invalid-catalog');
+ return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com'}));
+}
+export async function loadPartnerMedia(type,fetcher=fetch){
+ if(!['audios','videos'].includes(type))throw Error('invalid-type');
+ const r=await fetcher(ROOT+'/main/'+type+'/ar/ar/1/12/json',{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
+ if(!r.ok)throw Error('source-unavailable');return partnerMedia(await r.json(),type);
+}
+// Only complete publisher recordings; for multi-file material, present every supported file.
+export function parseMediaFiles(record,card){
+ if(String(record?.id)!==card.id||record.type!==card.type||record.title!==card.title||!Array.isArray(record.attachments))throw Error('item-changed');
+ const source=card.url;
+ return record.attachments.flatMap((a,i)=>{
+  try{const u=new URL(a.url),ext=String(a.extension_type).toUpperCase(),wanted=card.type==='audios'?'MP3':'MP4';
+   if(u.protocol!=='https:'||!/^d[0-9]+\.islamhouse\.com$/.test(u.hostname)||u.username||u.password||u.port||u.hash||ext!==wanted||!u.pathname.toLowerCase().endsWith('.'+wanted.toLowerCase()))return [];
+   return [{id:'ih:'+card.id+':'+i,title:record.title,subtitle:record.attachments.length>1?'الملف '+(i+1)+' من '+record.attachments.length:'التسجيل الأصلي',url:u.href,source,provider:'IslamHouse.com',kind:card.type==='audios'?'audio':'video'}];
+  }catch{return []}
+ });
+}
+export async function loadMediaFiles(card,fetcher=fetch){
+ if(!/^[1-9]\d{0,9}$/.test(card.id)||!['audios','videos'].includes(card.type)||card.url!=='https://islamhouse.com/ar/'+card.type+'/'+card.id+'/')throw Error('invalid-item');
+ const r=await fetcher(ROOT+'/main/get-item/'+card.id+'/ar/json',{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
+ if(!r.ok)throw Error('source-unavailable');return parseMediaFiles(await r.json(),card);
+}
+export function quranTrack(choice,surah){
+ return {id:'q:'+choice.id+':'+surah.number,title:'سورة '+surah.name,subtitle:choice.reciter+' — '+choice.edition,url:recitationURL(choice,surah.number),source:'https://www.mp3quran.net/ar',provider:'MP3Quran.net',kind:'audio',surah:surah.number};
+}
+export function queueIndex(index,length,delta){if(!Number.isInteger(index)||!Number.isInteger(length)||length<1)return -1;const next=index+delta;return next>=0&&next<length?next:-1;}
