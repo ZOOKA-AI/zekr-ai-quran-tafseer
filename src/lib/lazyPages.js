@@ -48,6 +48,11 @@ function loadPage(name){
   return pending.get(name);
 }
 export const Pages=Object.fromEntries(Object.keys(loaders).map(name=>[name,lazy(()=>loadPage(name))]));
+// Warm only the bundled, public Quran index while access checks run.
+export function preparePublicHome(){
+ if(typeof navigator==='undefined'||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
+ loadPage(mainPageKey).catch(()=>{});
+}
 export function prefetchPage(name){
   if(!Object.hasOwn(loaders,name)||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
   loadPage(name).catch(()=>{});

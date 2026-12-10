@@ -1,8 +1,9 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { queryClientInstance } from '@/lib/query-client';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { withStartupDeadline, normalizeStartupError, STARTUP_DEADLINE_MS } from './startupDeadline';
 
 const AuthContext = createContext();
 
@@ -14,104 +15,66 @@ export const AuthProvider = ({ children }) => {
   const [authError, setAuthError] = useState(null);
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
+  // Invalidate any result from a previous check or from before logout.
+  const checkVersion=useRef(0);
+
   useEffect(() => {
-    checkAppState();
+    void checkAppState();
+    return ()=>{checkVersion.current++;};
   }, []);
 
   const checkAppState = async () => {
+    const version=++checkVersion.current;
+    const current=()=>version===checkVersion.current;
+    setIsLoadingPublicSettings(true);
+    setIsLoadingAuth(true);
+    setAuthError(null);
+    setUser(null);
+    setIsAuthenticated(false);
+    setAppPublicSettings(null);
+
     try {
-      setIsLoadingPublicSettings(true);
-      setAuthError(null);
-      
-      // First, check app public settings (with token if available)
-      // This will tell us if auth is required, user not registered, etc.
       const appClient = createAxiosClient({
         baseURL: `${appParams.serverUrl}/api/apps/public`,
-        headers: {
-          'X-App-Id': appParams.appId
-        },
-        token: appParams.token, // Include token if available
+        headers: { 'X-App-Id': appParams.appId },
+        token: appParams.token,
         interceptResponses: true
       });
-      
-      try {
-        const publicSettings = await appClient.get(`/prod/public-settings/by-id/${appParams.appId}`);
-        setAppPublicSettings(publicSettings);
-        
-        // If we got the app public settings successfully, check if user is authenticated
-        if (appParams.token) {
-          await checkUserAuth();
-        } else {
-          setIsLoadingAuth(false);
-          setIsAuthenticated(false);
-        }
-        setIsLoadingPublicSettings(false);
-      } catch (appError) {
-        console.error('App state check failed:', appError);
-        
-        // Handle app-level errors
-        if (appError.status === 403 && appError.data?.extra_data?.reason) {
-          const reason = appError.data.extra_data.reason;
-          if (reason === 'auth_required') {
-            setAuthError({
-              type: 'auth_required',
-              message: 'Authentication required'
-            });
-          } else if (reason === 'user_not_registered') {
-            setAuthError({
-              type: 'user_not_registered',
-              message: 'User not registered for this app'
-            });
-          } else {
-            setAuthError({
-              type: reason,
-              message: appError.message
-            });
-          }
-        } else {
-          setAuthError({
-            type: 'unknown',
-            message: appError.message || 'Failed to load app'
-          });
-        }
+
+      // The public policy and session lookup can run together, but no account
+      // or protected route becomes available until the policy has succeeded.
+      const policy=withStartupDeadline(signal=>appClient.get(
+        `/prod/public-settings/by-id/${appParams.appId}`,
+        {signal,timeout:STARTUP_DEADLINE_MS}
+      ));
+      const session=appParams.token
+        ?withStartupDeadline(()=>base44.auth.me()).then(value=>({ok:true,value}),error=>({ok:false,error}))
+        :Promise.resolve({ok:true,value:null});
+      const publicSettings=await policy;
+      if(!current())return;
+      setAppPublicSettings(publicSettings);
+      setIsLoadingPublicSettings(false);
+      const result=await session;
+      if(!current())return;
+      if(!result.ok)throw result.error;
+      if(appParams.token&&!result.value?.id)throw Error('session-unverified');
+      setUser(result.value);
+      setIsAuthenticated(Boolean(result.value?.id));
+    } catch (error) {
+      if(!current())return;
+      setUser(null);
+      setIsAuthenticated(false);
+      setAuthError(normalizeStartupError(error));
+    } finally {
+      if(current()){
         setIsLoadingPublicSettings(false);
         setIsLoadingAuth(false);
-      }
-    } catch (error) {
-      console.error('Unexpected error:', error);
-      setAuthError({
-        type: 'unknown',
-        message: error.message || 'An unexpected error occurred'
-      });
-      setIsLoadingPublicSettings(false);
-      setIsLoadingAuth(false);
-    }
-  };
-
-  const checkUserAuth = async () => {
-    try {
-      // Now check if the user is authenticated
-      setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
-      setUser(currentUser);
-      setIsAuthenticated(true);
-      setIsLoadingAuth(false);
-    } catch (error) {
-      console.error('User auth check failed:', error);
-      setIsLoadingAuth(false);
-      setIsAuthenticated(false);
-      
-      // If user auth fails, it might be an expired token
-      if (error.status === 401 || error.status === 403) {
-        setAuthError({
-          type: 'auth_required',
-          message: 'Authentication required'
-        });
       }
     }
   };
 
   const logout = () => {
+    checkVersion.current++;
     setUser(null);
     setIsAuthenticated(false);
     setAuthError(null);
