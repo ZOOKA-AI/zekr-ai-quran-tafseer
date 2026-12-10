@@ -106,11 +106,11 @@ for(const profile of profiles){
  await page.goto(SITE+'/radio',{waitUntil:'domcontentloaded'});await page.getByTestId('verified-radio').waitFor();
  const radio=page.getByTestId('verified-radio');await radio.getByRole('searchbox',{name:'ابحث عن إذاعة'}).fill('مشاري');
  const station=radio.getByRole('button',{name:/مشاري/}).first();await station.waitFor();
- const audio=page.getByTestId('official-radio-player');await audio.waitFor();
+ const audio=page.getByTestId('official-radio-player');
  const radioState=()=>audio.evaluate(a=>({source:a.currentSrc,paused:a.paused,ready:a.readyState,network:a.networkState,time:a.currentTime,error:a.error?.code??null}));
  page.on('response',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO HTTP',r.status(),r.url(),r.headers()['content-type']);});
  page.on('requestfailed',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO NETWORK',r.url(),r.failure()?.errorText);});
- await station.click();
+ await station.click();await audio.waitFor();
  assert.match(await audio.getAttribute('src'),/^https:\/\/(?:(?:www|backup)\.)?qurango\.net\/radio\//i);
  try{await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:20000});}catch{console.log('RADIO FIRST WAIT',JSON.stringify(await radioState()));await radio.getByRole('button',{name:'إعادة محاولة البث',exact:true}).click();await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:35000}).catch(async e=>{console.log('RADIO FINAL WAIT',JSON.stringify(await radioState()));throw e;});}
  console.log('PASS '+profile.name+' live publisher radio');
