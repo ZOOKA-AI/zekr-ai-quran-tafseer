@@ -10,3 +10,10 @@ self.addEventListener('fetch',event=>{
  const cache=await caches.open(CACHE);await cache.put(u.pathname,res.clone());return res;
  }).catch(async()=>{const cached=await caches.match(u.pathname);return cached||new Response('Offline reader unavailable',{status:503});}));
 });
+
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const route=event.notification.data?.route;
+ const path=['/PrayerTimes','/Adhkar','/Duaa','/Quran'].includes(route)?route:'/PrayerTimes';
+ event.waitUntil(self.clients.openWindow(path));
+});

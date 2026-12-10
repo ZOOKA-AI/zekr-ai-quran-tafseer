@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feat/canonical-quranenc-phase1, fix/partner-source-only-production, fix/complete-hadith-offline-download, fix/zekr-responsive-source-first, fix/partner-integrity-reporting, perf/lazy-navigation-shell, feat/offline-partner-library, fix/verified-recitation-player, feat/zekr-listening-home]
+    branches: [main, feat/canonical-quranenc-phase1, fix/partner-source-only-production, fix/complete-hadith-offline-download, fix/zekr-responsive-source-first, fix/partner-integrity-reporting, perf/lazy-navigation-shell, feat/offline-partner-library, fix/verified-recitation-player, feat/prayer-clock-verified-adhan, feat/zekr-listening-home]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: node --test tests/quranEnc.test.js tests/hadeethEnc.test.js tests/islamHouse.test.js tests/partner-source-only.test.js tests/partner-offline.test.js tests/ux-shell.test.js tests/partner-reporting.test.js tests/lazy-routes.test.js tests/partner-library.test.js tests/recitation-catalog.test.js tests/listening-media.test.js
+      - run: node --test tests/quranEnc.test.js tests/hadeethEnc.test.js tests/islamHouse.test.js tests/partner-source-only.test.js tests/partner-offline.test.js tests/ux-shell.test.js tests/partner-reporting.test.js tests/lazy-routes.test.js tests/partner-library.test.js tests/recitation-catalog.test.js tests/prayer-clock.test.js tests/listening-media.test.js
       - run: node tests/live-partners.mjs
       - run: node tests/live-recitations.mjs
       - run: npm ci
