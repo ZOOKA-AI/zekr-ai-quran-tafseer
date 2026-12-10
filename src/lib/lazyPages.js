@@ -36,6 +36,7 @@ const loaders={
   Tafsir:()=>import('../pages/Tafsir.jsx'),
   Tilawa:()=>import('../pages/Tilawa.jsx'),
   Videos:()=>import('../pages/Videos.jsx'),
+  NewMuslim:()=>import('../pages/NewMuslim.jsx'),
 };
 const pending=new Map();
 function loadPage(name){

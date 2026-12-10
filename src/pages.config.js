@@ -81,6 +81,7 @@ import SurahView from './pages/SurahView';
 import Tafsir from './pages/Tafsir';
 import Tilawa from './pages/Tilawa';
 import Videos from './pages/Videos';
+import NewMuslim from './pages/NewMuslim';
 import __Layout from './Layout.jsx';
 
 
@@ -119,6 +120,7 @@ export const PAGES = {
     "Tafsir": Tafsir,
     "Tilawa": Tilawa,
     "Videos": Videos,
+    "NewMuslim": NewMuslim,
 }
 
 export const pagesConfig = {

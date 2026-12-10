@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar, BookOpen, Target, Award, CheckCircle2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
-import { offlineStorage } from '../components/utils/offlineStorage';
+import {useAuth} from '@/lib/AuthContext';
+import {readPlan,savePlan} from '@/lib/memorizationLocal';
 
 const PLANS = {
   beginner: {
@@ -31,79 +31,32 @@ const PLANS = {
   }
 };
 
-export default function MemorizationPlanPage() {
-  const [selectedPlan, setSelectedPlan] = useState('beginner');
-  const [schedule, setSchedule] = useState([]);
-  const [ready, setReady] = useState(false);
-  const [surahInput, setSurahInput] = useState('');
-  const [pageCount, setPageCount] = useState('1');
+export default function MemorizationPlanPage(){
+ const {user,isAuthenticated}=useAuth();
+ const signedIn=isAuthenticated&&typeof user?.id==='string'&&!!user.id;
+ const scope=signedIn?'account:'+encodeURIComponent(user.id):'guest';
+ return <MemorizationPlan key={scope} scope={scope} serverPlan={signedIn?user.memorization_schedule:null}/>;
+}
 
-  useEffect(() => {
-    loadSchedule();
-  }, []);
-
-  const loadSchedule = async () => {
-    // تحميل من التخزين المحلي
-    const localPlan = offlineStorage.loadMemorizationPlan();
-    if (Array.isArray(localPlan)) {
-      setSchedule(localPlan);
-    }
-
-    // محاولة المزامنة
-    try {
-      const user = await base44.auth.me();
-      if (Array.isArray(user.memorization_schedule)) {
-        setSchedule(user.memorization_schedule);
-        offlineStorage.saveMemorizationPlan(user.memorization_schedule);
-      }
-    } catch (error) {
-      // البيانات المحلية كافية
-    } finally { setReady(true); }
-  };
-
-  const toggleComplete = async (day) => {
-    const newSchedule = schedule.map(item => 
-      item.day === day ? { ...item, completed: !item.completed } : item
-    );
-    
-    // حفظ فوري محلياً
-    setSchedule(newSchedule);
-    if (offlineStorage.saveMemorizationPlan(newSchedule)) toast.success('تم حفظ التقدم على هذا الجهاز');
-    else toast.error('تعذر الحفظ المحلي؛ لم يُؤكد حفظ التقدم');
-    
-    // محاولة المزامنة
-    try {
-      await base44.auth.updateMe({ memorization_schedule: newSchedule });
-    } catch (error) {
-      // محفوظ محلياً
-    }
-  };
-
-  const addNewDay = async () => {
-    const title=surahInput.trim(),pages=Number(pageCount);
-    if(!title||!Number.isInteger(pages)||pages<1||pages>604)return;
-    const lastDay = Math.max(0,...schedule.map(item=>Number(item.day)||0));
-    const newItem = {
-      day: lastDay + 1,
-      surah: title,
-      pages,
-      completed: false
-    };
-    const newSchedule = [...schedule, newItem];
-    
-    // حفظ فوري محلياً
-    setSchedule(newSchedule);
-    if (offlineStorage.saveMemorizationPlan(newSchedule)) toast.success('تم حفظ اليوم على هذا الجهاز');
-    else toast.error('تعذر الحفظ المحلي');
-    setSurahInput('');
-    
-    // محاولة المزامنة
-    try {
-      await base44.auth.updateMe({ memorization_schedule: newSchedule });
-    } catch (error) {
-      // محفوظ محلياً
-    }
-  };
+function MemorizationPlan({scope,serverPlan}){
+ const [selectedPlan,setSelectedPlan]=useState('beginner');
+ const [schedule,setSchedule]=useState(()=>readPlan(scope,serverPlan));
+ const [surahInput,setSurahInput]=useState('');
+ const [pageCount,setPageCount]=useState('1');
+ 
+ function persist(newSchedule){
+  if(!savePlan(scope,newSchedule)){toast.error('تعذر الحفظ المحلي؛ لم يُؤكد حفظ التقدم');return false;}
+  setSchedule(newSchedule);toast.success('تم حفظ التقدم على هذا الجهاز');return true;
+ }
+ function toggleComplete(day){persist(schedule.map(item=>item.day===day?{...item,completed:!item.completed}:item));}
+ function addNewDay(){
+  const title=surahInput.trim(),pages=Number(pageCount);
+  if(!title||!Number.isInteger(pages)||pages<1||pages>604)return;
+  const lastDay=Math.max(0,...schedule.map(item=>item.day));
+  if(!Number.isSafeInteger(lastDay+1))return;
+  if(persist([...schedule,{day:lastDay+1,surah:title,pages,completed:false}]))setSurahInput('');
+ }
+ function choosePlan(value){setSelectedPlan(value);setPageCount({beginner:'1',intermediate:'2',advanced:'4'}[value]??'1');}
 
   const plan = PLANS[selectedPlan];
 
@@ -114,13 +67,13 @@ export default function MemorizationPlanPage() {
         <div className="text-center mb-12">
           <div className="text-7xl mb-4">📖</div>
           <h1 className="text-6xl font-bold text-gray-900 mb-4 font-arabic">خطة الحفظ</h1>
-          <p className="text-xl text-gray-700">احفظ القرآن الكريم بخطة منظمة</p>
+          <p className="text-xl text-gray-700">احفظ القرآن الكريم بخطة منظمة</p><p className="mt-2 text-sm text-gray-700">يحفظ التقدم على هذا الجهاز فقط. إذا كانت لديك خطة سابقة محفوظة في حسابك تُعرض عند أول فتح، ولا نغيّر سجلها السحابي في هذه النسخة. لا نخلط التخزين القديم غير المنسوب بحساب آخر.</p>
         </div>
 
         {/* Plan Selection */}
         <Card className="p-8 mb-8 border-4 border-emerald-200">
           <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">اختر خطتك</h2>
-          <Select value={selectedPlan} onValueChange={setSelectedPlan}>
+          <Select value={selectedPlan} onValueChange={choosePlan}>
             <SelectTrigger className="h-16 text-xl border-2 border-emerald-300">
               <SelectValue />
             </SelectTrigger>
@@ -167,13 +120,13 @@ export default function MemorizationPlanPage() {
               <Target className="w-8 h-8 text-emerald-600" />
               جدول الحفظ اليومي
             </h2>
-            <Button onClick={addNewDay} disabled={!ready||!surahInput.trim()||!Number.isInteger(Number(pageCount))||Number(pageCount)<1||Number(pageCount)>604} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={addNewDay} disabled={!surahInput.trim()||!Number.isInteger(Number(pageCount))||Number(pageCount)<1||Number(pageCount)>604} className="bg-emerald-600 hover:bg-emerald-700">
               <Plus className="w-5 h-5 ml-2" />
               إضافة يوم
             </Button>
           </div>
           <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">السورة أو الآيات للحفظ<input aria-label="السورة أو الآيات للحفظ" maxLength={160} value={surahInput} onChange={e=>setSurahInput(e.target.value)} className="mt-1 w-full rounded-lg border p-2" placeholder="مثال: الفاتحة"/></label><label className="text-sm">عدد الصفحات<input aria-label="عدد الصفحات" type="number" min="1" max="604" value={pageCount} onChange={e=>setPageCount(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label></div>
-          {!ready?<p role="status">جاري قراءة الخطة…</p>:!schedule.length?<p className="mb-4">لم تُسجّل أي أيام حفظ بعد. أضف برنامجك ثم سجّل ما أنجزته بنفسك.</p>:<p className="mb-4">{schedule.filter(item=>item.completed===true).length} من {schedule.length} أيام مكتملة حسب تسجيلك.</p>}
+          {!schedule.length?<p className="mb-4">لم تُسجّل أي أيام حفظ بعد. أضف برنامجك ثم سجّل ما أنجزته بنفسك.</p>:<p className="mb-4">{schedule.filter(item=>item.completed===true).length} من {schedule.length} أيام مكتملة حسب تسجيلك.</p>}
           <div className="space-y-4">
             {schedule.map((item) => (
               <Card 
@@ -201,7 +154,6 @@ export default function MemorizationPlanPage() {
                     </div>
                   </div>
                   <Button
-                    disabled={!ready}
                     onClick={() => toggleComplete(item.day)}
                     variant={item.completed ? 'default' : 'outline'}
                     className={item.completed ? 'bg-emerald-600 hover:bg-emerald-700' : ''}

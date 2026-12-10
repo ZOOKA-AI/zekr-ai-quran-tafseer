@@ -9,7 +9,7 @@ import MediaShelf from '@/components/listening/MediaShelf';
 import {useListening} from '@/components/listening/ListeningProvider';
 import {createPageUrl} from '@/utils';
 const shelves=[{title:'قصار السور',sub:'جلسة استماع قصيرة',numbers:[112,113,114,108,109]},{title:'ورد المساء',sub:'اختيارات للاستماع وليست وردًا تعبديًا مأثورًا',numbers:[67,55,36]},{title:'من بداية المصحف',sub:'استماع متسلسل حسب السور',numbers:[1,2,3,4,5,6]}];
-const fastLinks=[['Quran','المصحف',BookOpen],['Videos','المرئيات',Film],['Tafsir','التفسير',BookOpen],['PrayerTimes','الصلاة',Clock],['Adhkar','الأذكار',Heart],['Kids','الأطفال',Users],['OrphansService','خدمة الأيتام',Heart],['MemorizationPlan','خطة الحفظ',BookOpen],['Radio','الإذاعات',Headphones],['Stats','الإحصائيات',Library],['Duaa','الأدعية',Heart]];
+const fastLinks=[['Quran','المصحف',BookOpen],['Videos','المرئيات',Film],['NewMuslim','المسلم الجديد',BookOpen],['Tafsir','التفسير',BookOpen],['PrayerTimes','الصلاة',Clock],['Adhkar','الأذكار',Heart],['Kids','الأطفال',Users],['OrphansService','خدمة الأيتام',Heart],['MemorizationPlan','خطة الحفظ',BookOpen],['Radio','الإذاعات',Headphones],['Stats','الإحصائيات',Library],['Duaa','الأدعية',Heart]];
 function Shelf({title,children}){return <section className="space-y-3"><h2 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">{title}</h2><div className="flex snap-x gap-3 overflow-x-auto pb-2">{children}</div></section>}
 const tile='flex w-40 shrink-0 snap-start flex-col rounded-2xl border border-emerald-200 bg-white p-3 text-right text-emerald-950 dark:border-emerald-800 dark:bg-slate-900 dark:text-white sm:w-52';
 export default function HomePage(){

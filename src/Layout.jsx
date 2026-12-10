@@ -23,6 +23,7 @@ export default function Layout({children,currentPageName}){
     { name: 'الرئيسية', path: 'Home', icon: Home },
     { name: 'القرآن', path: 'Quran', icon: BookOpen },
     { name: 'المرئيات', path: 'Videos', icon: Film },
+    { name: 'المسلم الجديد', path: 'NewMuslim', icon: BookOpen },
     { name: 'التفسير', path: 'Tafsir', icon: BookOpen },
     { name: 'قصص الأنبياء', path: 'Prophets', icon: Book },
     { name: 'السيرة', path: 'Seerah', icon: Scroll },
