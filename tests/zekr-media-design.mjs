@@ -1,6 +1,6 @@
 import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const SITE='https://quran.zekr.by.zooka-ai.com';
+const SITE='https://zekr-i93kb1jfj-zooka-ai1.vercel.app';
 const browser=process.argv[2]==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
 const profiles=process.argv[2]==='webkit'?[{name:'iOS WebKit emulation',options:devices['iPhone 13']}]:[{name:'desktop Chrome',options:{viewport:{width:1440,height:900}}},{name:'Android Chrome emulation',options:devices['Pixel 7']}];
 let failures=0;
@@ -22,6 +22,34 @@ for(const profile of profiles){
  try{
  const r=await page.goto(SITE+'/',{waitUntil:'domcontentloaded',timeout:45000});assert.equal(r.status(),200);
  await page.getByTestId('zekr-quran-home').waitFor();
+ await page.getByRole('textbox',{name:'ابحث عن سورة بالاسم أو الرقم'}).fill('الفاتحة');
+ const fatihah=page.getByRole('link',{name:/1 الفاتحة Al-Fatihah/});
+ await fatihah.click();
+ const ayat=page.getByTestId('public-verse-card');
+ await ayat.nth(6).waitFor({timeout:30000});
+ assert.equal(await ayat.count(),7);
+ const publisher=await page.request.get('https://quranenc.com/api/v1/translation/sura/english_saheeh/1');
+ assert.equal(publisher.status(),200);
+ const sourceRows=(await publisher.json()).result;
+ for(let i=0;i<7;i++){
+   assert.ok((await ayat.nth(i).textContent()).includes(sourceRows[i].arabic_text),'original Arabic verse '+(i+1));
+   const sourceLink=ayat.nth(i).getByRole('link',{name:'QuranEnc.com',exact:true});
+   assert.equal(await sourceLink.getAttribute('href'),'https://quranenc.com/api/v1/translation/sura/english_saheeh/1');
+ }
+ const searchAyah=page.getByRole('searchbox',{name:'ابحث داخل السورة'});
+ await searchAyah.fill('الحمد');
+ await page.getByText('عرض 1 نتيجة من أصل 7 آية',{exact:true}).waitFor();
+ assert.equal(await ayat.count(),1);
+ await page.getByRole('button',{name:'إلغاء البحث',exact:true}).click();
+ await ayat.first().getByRole('button',{name:/ترجمات معاني القرآن.*عرض/}).click();
+ await ayat.first().locator('option[value="english_saheeh"]').waitFor({state:'attached'});
+ await ayat.first().getByLabel('اختر الترجمة').selectOption('english_saheeh');
+ const translated=ayat.first().locator('article');
+ await translated.getByText('Source: QuranEnc.com',{exact:true}).waitFor();
+ assert.ok((await translated.textContent()).includes(sourceRows[0].translation));
+ assert.equal(await translated.locator('p[dir="ltr"]').last().textContent(),sourceRows[0].footnotes);
+ console.log('PASS '+profile.name+' seven unmodified public ayat, Arabic search, publisher links, full translation and footnotes');
+ await page.goto(SITE+'/',{waitUntil:'domcontentloaded'});await page.getByTestId('zekr-quran-home').waitFor();
  await page.getByRole('link',{name:'المرئيات',exact:true}).filter({visible:true}).first().click();
  await page.getByTestId('zekr-videos-page').waitFor();
  const shelf=page.getByTestId('partner-video-library'),cards=shelf.locator('ul[aria-label] > li > button');
