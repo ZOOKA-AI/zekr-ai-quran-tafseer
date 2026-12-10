@@ -2,8 +2,9 @@ import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
 const SITE='https://quran.zekr.by.zooka-ai.com';
 const profiles=[{name:'Android Chrome emulation',engine:chromium,launch:{channel:'chrome',headless:true},options:devices['Pixel 7']},{name:'iOS WebKit emulation',engine:webkit,launch:{headless:true},options:devices['iPhone 13']}];
+const selected=process.argv[2];
 let failed=0;
-for(const p of profiles){
+for(const p of profiles.filter(p=>selected==='webkit'?p.engine===webkit:p.engine===chromium)){
  let browser;
  try{
  browser=await p.engine.launch(p.launch);
