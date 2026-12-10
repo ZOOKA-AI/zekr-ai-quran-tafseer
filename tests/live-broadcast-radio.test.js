@@ -38,7 +38,9 @@ test('route does not own radio audio; shared layout keeps one player across navi
  const videos=readFileSync(new URL('../src/pages/Videos.jsx',import.meta.url),'utf8');
  assert.match(videos,/showLive&&[\s\S]*<OfficialLivePanel\/>/);
  const tv=readFileSync(new URL('../src/components/listening/OfficialLivePanel.jsx',import.meta.url),'utf8');
- assert.match(tv,/official-live-tv-player/);
- assert.match(tv,/canPlayType\('application\/vnd\.apple\.mpegurl'\)/);
+ assert.match(tv,/data-testid="official-live-tv"/);
+ assert.doesNotMatch(tv,/<(?:video|iframe)\b/);
+ assert.match(tv,/href=\{c\.official\}/);
+ assert.match(tv,/href=\{c\.source\}/);
  assert.doesNotMatch(page+tv,/<(?:audio|video)[^>]*autoPlay/);
 });
