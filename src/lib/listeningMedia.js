@@ -1,18 +1,30 @@
 import {recitationURL} from './recitationCatalog.js';
+import {VIDEO_PAGE_SIZE,videoPage} from './videoDiscovery.js';
 const ROOT='https://api3.islamhouse.com/v3/paV29H2gm56kvLP';
 // Publisher catalog paths require a content language and page number.
 export function partnerCatalogUrl(type){
  if(!['audios','videos'].includes(type))throw Error('invalid-type');
  return 'https://islamhouse.com/ar/'+type+'/ar/1/';
 }
+export function publisherCover(input){
+ try{const u=new URL(input);return u.protocol==='https:'&&/^d[0-9]+\.islamhouse\.com$/.test(u.hostname)&&!u.username&&!u.password&&!u.port&&!u.hash&&/^\/data\/.+\.(?:jpe?g|png|webp)$/i.test(u.pathname)?u.href:null;}catch{return null;}
+}
 export function partnerMedia(data,type){
  if(!['audios','videos'].includes(type)||!Array.isArray(data?.data))throw Error('invalid-catalog');
- return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com'}));
+ return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com',cover:type==='videos'?publisherCover(x.image):null}));
 }
 export async function loadPartnerMedia(type,fetcher=fetch){
  if(!['audios','videos'].includes(type))throw Error('invalid-type');
  const r=await fetcher(ROOT+'/main/'+type+'/ar/ar/1/12/json',{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
  if(!r.ok)throw Error('source-unavailable');return partnerMedia(await r.json(),type);
+}
+export async function loadPartnerVideoPage(page,fetcher=fetch,signal){
+ if(!Number.isInteger(page)||page<1||page>10000)throw Error('invalid-page');
+ const deadline=AbortSignal.timeout(12000);
+ const r=await fetcher(ROOT+'/main/videos/ar/ar/'+page+'/'+VIDEO_PAGE_SIZE+'/json',{signal:signal?AbortSignal.any([signal,deadline]):deadline,headers:{Accept:'application/json'}});
+ if(!r.ok)throw Error('source-unavailable');
+ const raw=await r.json();
+ return videoPage(raw,partnerMedia(raw,'videos'),page);
 }
 // Only complete publisher recordings; for multi-file material, present every supported file.
 export function parseMediaFiles(record,card){
