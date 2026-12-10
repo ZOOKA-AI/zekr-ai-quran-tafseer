@@ -1,32 +1,21 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { createPageUrl } from '@/utils';
-import { BookOpen, BookMarked, Home, User, Clock, MessageSquare, Mic, Sparkles, Volume2, Users, Book, Scroll, Star } from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {createPageUrl} from '@/utils';
+import {BookOpen,BookMarked,Home,User,Clock,MessageSquare,Mic,Sparkles,Volume2,Users,Book,Scroll,Star,Menu,X,Heart,Bell} from 'lucide-react';
 import DailyReminders from '@/components/notifications/DailyReminders';
-import SmartChatBot from '@/components/assistant/SmartChatBot';
 import OfflineIndicator from '@/components/offline/OfflineIndicator';
 import ThemeToggle from '@/components/ui/theme-toggle';
 import SystemStatus from '@/components/system/SystemStatus';
-import AutoUpdate from '@/components/system/AutoUpdate';
-import { Toaster } from 'sonner';
-import { base44 } from '@/api/base44Client';
+import {Toaster} from 'sonner';
+import {base44} from '@/api/base44Client';
 
-export default function Layout({ children, currentPageName }) {
-  const [isAdmin, setIsAdmin] = React.useState(false);
-
-  React.useEffect(() => {
-    checkAdmin();
-  }, []);
-
-  const checkAdmin = async () => {
-    try {
-      const user = await base44.auth.me();
-      setIsAdmin(user.role === 'admin');
-    } catch {
-      setIsAdmin(false);
-    }
-  };
-
+export default function Layout({children,currentPageName}){
+ const [isAdmin,setIsAdmin]=React.useState(false);
+ const [menuOpen,setMenuOpen]=React.useState(false);
+ const menuButton=React.useRef(null);
+ React.useEffect(()=>{let active=true;base44.auth.me().then(u=>{if(active)setIsAdmin(u?.role==='admin');}).catch(()=>{});return()=>{active=false;};},[]);
+ React.useEffect(()=>{setMenuOpen(false);},[currentPageName]);
+ React.useEffect(()=>{if(!menuOpen)return;const key=e=>{if(e.key==='Escape'){setMenuOpen(false);menuButton.current?.focus();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[menuOpen]);
   const navItems = [
     { name: 'الرئيسية', path: 'Home', icon: Home },
     { name: 'القرآن', path: 'Quran', icon: BookOpen },
@@ -35,8 +24,8 @@ export default function Layout({ children, currentPageName }) {
     { name: 'السيرة', path: 'Seerah', icon: Scroll },
     { name: 'فضائل القرآن', path: 'QuranVirtues', icon: Star },
     { name: 'الأطفال', path: 'Kids', icon: Users },
-    { name: '✅ قائمة التنفيذ', path: 'ImplementationChecklist', icon: BookMarked },
-    { name: '📊 مخطط المشروع', path: 'ProjectChart', icon: Clock },
+    { name: 'قائمة التنفيذ', path: 'ImplementationChecklist', icon: BookMarked },
+    { name: 'مخطط المشروع', path: 'ProjectChart', icon: Clock },
     { name: 'الإحصائيات', path: 'Stats', icon: Clock },
     { name: 'خطة الحفظ', path: 'MemorizationPlan', icon: BookOpen },
     { name: 'الإنجازات', path: 'Achievements', icon: Sparkles },
@@ -46,88 +35,38 @@ export default function Layout({ children, currentPageName }) {
     { name: 'الأدعية', path: 'Duaa', icon: Sparkles },
     { name: 'الأذكار', path: 'Adhkar', icon: BookOpen },
     { name: 'الخطوط', path: 'Calligraphy', icon: Sparkles },
-    { name: 'المساعد', path: 'Assistant', icon: MessageSquare },
+    { name: 'الباحث الموثق', path: 'Assistant', icon: MessageSquare },
+    { name: 'مواقيت الصلاة', path: 'PrayerTimes', icon: Clock },
+    { name: 'حسابي', path: 'Profile', icon: User },
+    { name: 'المفضلة', path: 'Bookmarks', icon: BookMarked },
+    { name: 'خدمة الأيتام', path: 'OrphansService', icon: Heart },
+    { name: 'الإشعارات', path: 'Notifications', icon: Bell },
   ];
 
-  // إضافة زرار الأدمن فقط للأدمن
-  const displayNavItems = isAdmin 
-    ? [...navItems, { name: '🔐 الأدمن', path: 'AdminDashboard', icon: User }]
-    : navItems;
 
-  return (
-    <div className="min-h-screen relative overflow-hidden" dir="rtl">
-      {/* Spiritual Background */}
-      <div className="fixed inset-0 z-0">
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=1920&q=80)' }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-cyan-100/70 via-white/80 to-emerald-100/70" />
-        </div>
-        <Toaster position="top-center" richColors />
-        <div className="relative z-10">
-        <AutoUpdate />
-      <OfflineIndicator />
-      <ThemeToggle />
-      <SystemStatus />
-      <DailyReminders />
-      <SmartChatBot />
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap');
-        
-        * {
-          font-family: 'Cairo', sans-serif;
-        }
-        
-        .font-arabic {
-          font-family: 'Amiri', serif;
-          line-height: 2.5;
-        }
-        
-        .font-urdu {
-          font-family: 'Noto Nastaliq Urdu', serif;
-        }
-        
-        :root {
-          --emerald-50: #ecfdf5;
-          --emerald-600: #059669;
-          --emerald-700: #047857;
-          --emerald-800: #065f46;
-          --amber-300: #fcd34d;
-        }
-      `}</style>
-
-      {/* Navigation */}
-      <nav className="bg-white/5 backdrop-blur-md border-b border-white/10 shadow-lg sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex items-center justify-center h-16">
-            <div className="flex gap-2 flex-wrap justify-center">
-              {displayNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = currentPageName === item.path;
-                return (
-                  <Link key={item.path} to={createPageUrl(item.path)}>
-                    <button
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 ${
-                        isActive
-                          ? 'bg-gradient-to-r from-purple-500/20 via-blue-500/20 to-cyan-500/20 text-gray-900 shadow-md border border-purple-400/30'
-                          : 'text-gray-900 hover:text-gray-700 hover:bg-white/20'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span className="font-medium text-sm">{item.name}</span>
-                    </button>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main>{children}</main>
-
+ const publicItems=navItems.filter(i=>!['ImplementationChecklist','ProjectChart'].includes(i.path));
+ const displayNavItems=isAdmin?[...publicItems,...navItems.filter(i=>['ImplementationChecklist','ProjectChart'].includes(i.path)),{name:'لوحة الإدارة',path:'AdminDashboard',icon:User}]:publicItems;
+ const primary=publicItems.filter(i=>['Home','Quran','Tafsir','Assistant'].includes(i.path));
+ const mobile=publicItems.filter(i=>['Home','Quran','Assistant','Profile'].includes(i.path));
+ const navLink=(item,compact=false)=>{const Icon=item.icon;const active=currentPageName===item.path;return <Link key={item.path} to={createPageUrl(item.path)} aria-current={active?'page':undefined} onClick={()=>setMenuOpen(false)} className={'flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 '+(compact?'flex-1 flex-col justify-center gap-1 text-[11px]':'text-sm')+' '+(active?'bg-emerald-100 text-emerald-950 dark:bg-emerald-800 dark:text-white':'text-emerald-950 hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-900')}><Icon className="h-4 w-4 shrink-0"/><span>{compact&&item.path==='Assistant'?'الباحث':item.name}</span></Link>;};
+ return <div className="min-h-screen min-w-0 bg-[#f5f8f5] text-gray-900 dark:bg-slate-950 dark:text-white" dir="rtl">
+   <Toaster position="top-center" richColors visibleToasts={2}/>
+   <style>{`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap'); body{font-family:Cairo,system-ui,sans-serif}.font-arabic{font-family:Amiri,serif;line-height:2}.font-urdu{font-family:'Noto Nastaliq Urdu',serif}`}</style>
+   <a href="#main-content" className="sr-only focus:not-sr-only focus:block focus:p-2">انتقل إلى المحتوى</a>
+   <header data-testid="zekr-header" className="border-b border-emerald-200 bg-emerald-950 text-white">
+     <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:px-6">
+       <Link to={createPageUrl('Quran')} className="flex min-w-0 items-center gap-2 text-white">
+         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200/50 bg-emerald-800 text-amber-100"><BookOpen className="h-6 w-6"/></span>
+         <span className="whitespace-nowrap text-lg font-bold">ذِكر <span className="text-xs font-medium text-amber-200" dir="ltr">ZEKR AI</span></span>
+       </Link>
+       <nav aria-label="التنقل الرئيسي" className="hidden gap-1 rounded-xl bg-white p-1 lg:flex dark:bg-slate-900">{primary.map(i=>navLink(i))}</nav>
+       <div className="flex items-center gap-1 rounded-lg bg-white/95 text-emerald-900"><SystemStatus/><ThemeToggle/><button ref={menuButton} type="button" aria-label={menuOpen?'إغلاق القائمة':'فتح القائمة'} aria-expanded={menuOpen} aria-controls="zekr-menu" onClick={()=>setMenuOpen(v=>!v)} className="grid h-11 w-11 place-items-center rounded-lg text-emerald-900 hover:bg-emerald-100">{menuOpen?<X/>:<Menu/>}</button></div>
+     </div>
+     {menuOpen&&<nav id="zekr-menu" aria-label="جميع الأقسام" className="mx-auto grid max-w-7xl grid-cols-2 gap-1 rounded-b-xl bg-white px-3 py-3 sm:grid-cols-3 lg:grid-cols-5 dark:bg-slate-900">{displayNavItems.map(i=>navLink(i))}</nav>}
+   </header>
+   <OfflineIndicator/>
+   <DailyReminders/>
+   <main id="main-content" className="min-w-0">{children}</main>
       {/* Official project identity and source credits */}
       <footer dir="rtl" className="mt-16 bg-emerald-950 text-emerald-50 border-t border-emerald-800">
         <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
@@ -169,7 +108,6 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </div>
       </footer>
-      </div>
-    </div>
-  );
+   <nav aria-label="التنقل السريع" className="sticky bottom-0 z-20 flex gap-1 border-t border-emerald-200 bg-white px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden dark:bg-slate-900 dark:border-emerald-800">{mobile.map(i=>navLink(i,true))}</nav>
+ </div>;
 }

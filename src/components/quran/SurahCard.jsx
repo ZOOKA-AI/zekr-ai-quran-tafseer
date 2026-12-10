@@ -8,10 +8,10 @@ const SurahCard = ({ surah }) => {
   return (
     <Link to={createPageUrl(`SurahView?surah=${surah.number}`)}>
       <Card className="group hover:shadow-xl transition-all duration-200 border-2 border-transparent hover:border-emerald-500/30 bg-gradient-to-br from-white to-emerald-50/30 overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-lg">
+        <div className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-lg">
                 <span className="text-white font-bold text-lg">{surah.number}</span>
               </div>
               <div>
@@ -26,7 +26,7 @@ const SurahCard = ({ surah }) => {
             </div>
           </div>
           
-          <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-200">
             <div className="flex items-center gap-4">
               <Badge variant="outline" className="border-emerald-200 text-emerald-700">
                 <BookOpen className="w-3 h-3 mr-1" />

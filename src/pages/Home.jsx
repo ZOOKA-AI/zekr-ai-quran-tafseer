@@ -107,7 +107,7 @@ export default function HomePage() {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-5xl font-bold text-gray-900 mb-2">السلام عليكم ورحمة الله 🌟</h1>
+          <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 mb-2">السلام عليكم ورحمة الله</h1>
           <p className="text-2xl text-emerald-600 font-bold">{formatTime()}</p>
         </div>
 
@@ -189,7 +189,7 @@ export default function HomePage() {
                   <Users className="w-10 h-10" />
                 </div>
                 <h3 className="text-2xl font-bold mb-2">ركن الأطفال</h3>
-                <p className="text-sm opacity-90">زوكا المرزوق معلمك!</p>
+                <p className="text-sm opacity-90">التعلم مع ذِكر</p>
                 <p className="text-xs mt-2 opacity-75">تعليم تفاعلي للأطفال</p>
               </div>
             </Card>
@@ -222,7 +222,7 @@ export default function HomePage() {
           </Link>
 
           <Link to={createPageUrl('OrphansService')} className="transform hover:scale-105 transition-all duration-200">
-            <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-4 border-amber-400 h-full animate-pulse">
+            <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white p-6 shadow-xl hover:shadow-2xl cursor-pointer border-2 border-amber-300 h-full">
               <div className="text-center">
                 <div className="bg-white/20 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-3">
                   <Heart className="w-10 h-10" />
