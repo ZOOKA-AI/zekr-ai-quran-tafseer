@@ -23,12 +23,14 @@ export default function ThemeToggle() {
       onClick={() => setIsDark(!isDark)}
       variant="ghost"
       size="icon"
-      className="fixed top-24 left-6 z-50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-full w-12 h-12 hover:scale-110 transition-all"
+      aria-label={isDark?"تفعيل الوضع الفاتح":"تفعيل الوضع الداكن"}
+      aria-pressed={isDark}
+      className="rounded-lg w-10 h-10 text-emerald-800"
     >
       {isDark ? (
-        <Sun className="w-6 h-6 text-amber-500" />
+        <Sun className="w-5 h-5 text-amber-600" />
       ) : (
-        <Moon className="w-6 h-6 text-indigo-600" />
+        <Moon className="w-5 h-5 text-emerald-700" />
       )}
     </Button>
   );

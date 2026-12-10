@@ -116,7 +116,7 @@ export default function DailyReminders() {
   useEffect(() => {
     const fetchPrayerTimes = async () => {
       try {
-        if (navigator.geolocation) {
+        if (navigator.geolocation && navigator.permissions && (await navigator.permissions.query({name:"geolocation"})).state==="granted") {
           navigator.geolocation.getCurrentPosition(
             async (position) => {
               const { latitude, longitude } = position.coords;
@@ -287,7 +287,7 @@ export default function DailyReminders() {
   const Icon = currentReminder.icon;
 
   return (
-    <div className="fixed bottom-6 left-6 z-50 animate-in slide-in-from-bottom-5" dir="rtl">
+    <div className="mx-auto max-w-7xl px-3 py-2" dir="rtl">
       <Card className={`bg-gradient-to-r ${currentReminder.color} border-none shadow-2xl max-w-sm`}>
         <div className="p-6 text-white">
           <div className="flex items-start justify-between mb-4">
