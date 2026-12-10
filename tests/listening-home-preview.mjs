@@ -35,7 +35,7 @@ for(const p of [{name:'desktop',viewport:{width:1440,height:900},mobile:false},{
  assert.ok(requests.slice(oldCount).some(u=>u.includes('d1.islamhouse.com')));
  await mini.getByRole('button',{name:'إغلاق المشغل'}).click();
  const videoCard=page.getByRole('button',{name:/دبلوم تأهيل الدعاة للتعريف بالإسلام/});await videoCard.waitFor();await videoCard.click();
- const videoPanel=page.locator('div').filter({has:page.getByRole('heading',{name:'دبلوم تأهيل الدعاة للتعريف بالإسلام',exact:true})}).filter({has:page.getByRole('button',{name:/الملف 1 من .* — تشغيل/})}).last();
+ const videoPanel=page.getByTestId('partner-video-detail');
  await videoPanel.getByRole('button',{name:/الملف 1 من .* — تشغيل/}).first().click();
  const v=page.locator('video');await v.waitFor();assert.match(await v.getAttribute('src'),/^https:\/\/d1\.islamhouse\.com\/.*\.mp4$/);
  const width=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(width.doc<=width.view+2,JSON.stringify(width));
