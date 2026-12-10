@@ -104,3 +104,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Religious content must cite its source, 
 ## License
 
 MIT © ZOOKA-AI. The Quran text and recitations belong to their respective publishers and reciters.
+
+### Private Orphans Service assistant
+
+The assistant on `https://quran.zekr.by.zooka-ai.com/OrphansService` embeds the platform widget at `https://zooka-ai.com/orphansservice/assistant`. The Zekr browser sends its existing Base44 session only to the same-origin `POST /api/orphans-agent`. The server checks the signed-in user on the identified Zekr Base44 app, then signs that user’s command for the platform. The iframe receives conversation events and confirmation prompts.
+
+Both server deployments require the same managed `ORPHANS_AGENT_BRIDGE_SECRET` of at least 32 bytes. Keep it in server-side secrets. An unavailable bridge leaves the contact link available. Local verification uses `node --test tests/orphans-agent.test.mjs`; production acceptance requires a signed-in Zekr session on the authorized domain.
+
+On Vercel Preview, set the exact `ORPHANS_AGENT_PREVIEW_ZEKR_ORIGIN` and `ORPHANS_AGENT_PREVIEW_PLATFORM_ORIGIN` on both projects, together with a separate server-only `ORPHANS_AGENT_PREVIEW_BRIDGE_SECRET`. Select the approved project deployment URLs or branch aliases. Each project verifies its own deployed host against `VERCEL_URL` or `VERCEL_BRANCH_URL`. The widget and bridge stay disabled if the pairing is incomplete.
