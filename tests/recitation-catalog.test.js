@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseRecitations,recitationURL} from '../src/lib/recitationCatalog.js';
+const input={reciters:[{id:1,name:'القارئ الأصلي',moshaf:[{id:2,name:'حفص عن عاصم - مرتل',server:'https://cdn.mp3quran.net/audio/example/r1/',surah_list:'1,5,114,115,0,5'}]}]};
+test('provider identity and covered surahs are preserved; filenames are padded',()=>{const [x]=parseRecitations(input);assert.equal(x.reciter,'القارئ الأصلي');assert.deepEqual(x.surahs,[1,5,114]);assert.equal(recitationURL(x,5),'https://cdn.mp3quran.net/audio/example/r1/005.mp3');assert.throws(()=>recitationURL(x,2));});
+test('untrusted or malformed recording URLs are rejected',()=>{for(const server of ['https://mp3quran.net.evil.org/a/','http://cdn.mp3quran.net/a/','https://cdn.mp3quran.net/a/?x=1'])assert.throws(()=>parseRecitations({reciters:[{...input.reciters[0],moshaf:[{...input.reciters[0].moshaf[0],server}]}]}));});
