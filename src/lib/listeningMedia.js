@@ -1,5 +1,10 @@
 import {recitationURL} from './recitationCatalog.js';
 const ROOT='https://api3.islamhouse.com/v3/paV29H2gm56kvLP';
+// Publisher catalog paths require a content language and page number.
+export function partnerCatalogUrl(type){
+ if(!['audios','videos'].includes(type))throw Error('invalid-type');
+ return 'https://islamhouse.com/ar/'+type+'/ar/1/';
+}
 export function partnerMedia(data,type){
  if(!['audios','videos'].includes(type)||!Array.isArray(data?.data))throw Error('invalid-catalog');
  return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com'}));

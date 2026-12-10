@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Film,Headphones,Play} from 'lucide-react';
-import {loadPartnerMedia,loadMediaFiles} from '@/lib/listeningMedia';
+import {loadPartnerMedia,loadMediaFiles,partnerCatalogUrl} from '@/lib/listeningMedia';
 import {useListening} from '@/components/listening/ListeningProvider';
 
 export default function MediaShelf({type,enabled,grid=false}){
@@ -18,8 +18,8 @@ export default function MediaShelf({type,enabled,grid=false}){
  <h2 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">{isVideo?'مرئيات إسلامية من IslamHouse':'دروس ومواد صوتية من IslamHouse'}</h2>
  {!enabled&&<p className="text-sm">اختر تحميل المكتبة من المصدر.</p>}
  {list.isFetching&&<p role="status">جاري تحميل الفهرس…</p>}
- {list.isError&&<div role="alert" className="space-y-2"><p>تعذر الاتصال بفهرس المصدر.</p><button onClick={()=>list.refetch()} className="rounded-lg border px-3 py-2 underline">إعادة المحاولة</button> <a href={'https://islamhouse.com/ar/'+type+'/'} target="_blank" rel="noopener noreferrer" className="underline">فتح فهرس المصدر</a></div>}
- {enabled&&list.isSuccess&&!items.length&&<p>لا توجد مواد في الفهرس الحالي. <a href={'https://islamhouse.com/ar/'+type+'/'} className="underline" target="_blank" rel="noopener noreferrer">تصفح المصدر الأصلي</a></p>}
+ {list.isError&&<div role="alert" className="space-y-2"><p>تعذر الاتصال بفهرس المصدر.</p><button onClick={()=>list.refetch()} className="rounded-lg border px-3 py-2 underline">إعادة المحاولة</button> <a href={partnerCatalogUrl(type)} target="_blank" rel="noopener noreferrer" className="underline">فتح فهرس المصدر</a></div>}
+ {enabled&&list.isSuccess&&!items.length&&<p>لا توجد مواد في الفهرس الحالي. <a href={partnerCatalogUrl(type)} className="underline" target="_blank" rel="noopener noreferrer">تصفح المصدر الأصلي</a></p>}
  <div className={grid?'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3':'flex snap-x gap-3 overflow-x-auto pb-2'}>
  {items.map(c=><button type="button" key={c.id} aria-pressed={selected?.id===c.id} onClick={()=>{setSelected(c);setVideo(null);setVideoError(false);}} className={'flex min-w-0 flex-col rounded-2xl border bg-white p-3 text-right text-emerald-950 dark:bg-slate-900 dark:text-white '+(grid?'w-full':'w-40 shrink-0 snap-start sm:w-52')+' '+(selected?.id===c.id?'border-emerald-700 ring-2 ring-emerald-400':'border-emerald-200 dark:border-emerald-800')}>
  <div className="relative mb-3 grid aspect-video place-items-center rounded-xl bg-emerald-100 text-emerald-800">{isVideo?<Film className="h-9 w-9"/>:<Headphones className="h-9 w-9"/>}<span className="absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-emerald-800 text-white"><Play className="h-4 w-4"/></span></div>
