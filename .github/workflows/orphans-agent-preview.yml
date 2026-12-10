@@ -1,0 +1,50 @@
+name: Isolated orphans agent checks
+on:
+  push:
+    branches: [feat/orphansservice-agent-isolated]
+  pull_request:
+    paths: ['apps/orphans-agent/**', '.github/workflows/orphans-agent-preview.yml']
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: apps/orphans-agent
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --version
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: orphans-agent-package-lock
+          path: apps/orphans-agent/package-lock.json
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: orphans_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: psql -h localhost -U postgres -d orphans_test -v ON_ERROR_STOP=1 -f db/ci-test.sql
+        working-directory: apps/orphans-agent
+        env:
+          PGPASSWORD: test-only
