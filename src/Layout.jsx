@@ -99,7 +99,7 @@ export default function Layout({children,currentPageName}){
               <a className="block underline hover:text-amber-200" href="https://zooka-ai.com/">الموقع الرسمي لـ ZOOKA AI</a>
               <a className="block underline hover:text-amber-200" href="https://github.com/ZOOKA-AI/zekr-ai-quran-tafseer">المستودع الرسمي على GitHub</a>
               <a className="block underline hover:text-amber-200" href="https://github.com/ZOOKA-AI/zekr-ai-quran-tafseer/blob/main/LICENSE">رخصة الكود MIT</a>
-              <p className="text-xs leading-relaxed text-emerald-200">للإبلاغ عن خطأ في المحتوى أو التوثيق، تواصل معنا عبر البريد. حقوق المواد الأصلية محفوظة لأصحابها وفق شروطهم.</p>
+              <p className="text-xs leading-relaxed text-emerald-200">للإبلاغ عن أخطاء التطبيق تواصل معنا. ولأخطاء مواد الشركاء تواصل مباشرة مع <a href="mailto:admin@islamhouse.com" className="underline">admin@islamhouse.com</a>. حقوق المواد الأصلية محفوظة لأصحابها وفق شروطهم.</p>
             </section>
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-800 pt-5 text-xs text-emerald-200">
