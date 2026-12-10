@@ -1,0 +1,16 @@
+name: Verify actual video playback in preview
+on:
+  push:
+    branches: [qa/visible-video-library-preview]
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+      - run: node tests/video-preview-playback.mjs
