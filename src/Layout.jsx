@@ -128,50 +128,44 @@ export default function Layout({ children, currentPageName }) {
       {/* Main Content */}
       <main>{children}</main>
 
-      {/* Footer */}
-      <footer className="relative mt-16 overflow-hidden">
-        <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=1920&q=80)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-          }}
-        />
-        <div className="absolute inset-0 bg-black/60" />
-        <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
-          <div className="text-center">
-            <p className="text-2xl mb-4 font-arabic text-white" style={{textShadow: '0 0 20px rgba(251,191,36,0.6)'}}>﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</p>
-            <p className="text-amber-200 mb-6">اللهم اجعلنا من أهل القرآن وخاصته</p>
-
-            <div className="flex flex-wrap gap-3 justify-center items-center mb-4">
-              <span className="text-amber-300 text-sm font-bold">📢 باص إسلامي</span>
-              <span className="text-white text-sm">🤲 صدقة جارية</span>
-              <span className="text-amber-200 text-sm font-arabic">جزبية عبد الرحيم هارون علي</span>
-              <a href="https://zaka.ai/" target="_blank" rel="noopener noreferrer" className="text-white text-sm hover:text-amber-300 transition-colors underline">🌐 zaka.ai</a>
-              <span className="text-emerald-100 text-sm">🇪🇬 مصر</span>
-              <span className="text-white text-sm">👍 القناة</span>
-            </div>
-
-            <div className="flex flex-wrap gap-3 justify-center items-center mb-4">
-              <span className="text-amber-200 text-sm">🤲 مجاني بالكامل</span>
-              <span className="text-white text-sm">✨ الإمارات 🇦🇪</span>
-              <span className="text-amber-300 text-sm font-bold">🤖 ZOOKA-AI المرزوق</span>
-              <span className="text-amber-200 text-sm">موسى وهارون 🇦🇪</span>
-              <span className="text-amber-100 text-sm">🇪🇬 الفقراء لله</span>
-            </div>
-
-            <div className="flex flex-wrap gap-3 justify-center items-center">
-              <span className="text-amber-300 text-sm font-bold">🔐 المشرف العام</span>
-              <a href="mailto:Zookaalmrzwq@gmail.com" className="text-amber-100 text-sm hover:text-white transition-colors underline">Zookaalmrzwq@gmail.com</a>
-              <a href="https://zaka.ai/" target="_blank" rel="noopener noreferrer" className="text-amber-300 text-sm hover:text-amber-200 transition-colors underline font-bold">🌐 zaka.ai</a>
-              <a href="https://github.com/ZOOKA-AI/zekr-ai-quran-tafseer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="text-white text-sm font-bold underline hover:text-amber-200 transition-colors">مفتوح المصدر برخصة MIT</a>
-            </div>
-            <div className="flex justify-center gap-8 text-sm text-amber-300">
-              <span>© 2026 ZOOKA-AI · Zekr AI</span>
-              <span>•</span>
-              <span>منصة إسلامية متكاملة</span>
-            </div>
+      {/* Official project identity and source credits */}
+      <footer dir="rtl" className="mt-16 bg-emerald-950 text-emerald-50 border-t border-emerald-800">
+        <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+          <div className="mb-8 border-b border-emerald-800 pb-8 text-center">
+            <p className="font-arabic text-3xl text-amber-200">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</p>
+            <p className="mt-2 text-sm text-emerald-200">المزمل، الآية ٤</p>
+            <p className="mt-3 text-emerald-100">اللهم اجعلنا من أهل القرآن وخاصته</p>
+          </div>
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <section className="space-y-3">
+              <h2 className="text-2xl font-bold text-amber-200">ذِكر | Zekr AI</h2>
+              <p className="leading-relaxed text-emerald-100">مشروع إسلامي مفتوح المصدر من ZOOKA AI، لخدمة القرآن الكريم والتلاوات والتفسير والمعرفة الإسلامية. محتوى الشركاء متاح للمستخدمين مجانًا.</p>
+              <p className="text-sm text-emerald-200">صدقة جارية — جزبية عبد الرحيم هارون علي</p>
+              <a className="block break-all underline hover:text-amber-200" href="https://quran.zekr.by.zooka-ai.com" dir="ltr">quran.zekr.by.zooka-ai.com</a>
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold text-amber-200">التعاون ومصادر المحتوى</h2>
+              <p className="text-sm leading-relaxed text-emerald-100">شراكة استخدام المحتوى مع IslamHouse وفق تأكيد كتابي بتاريخ ٧ ديسمبر ٢٠٢٦ وشروط المصادر؛ لا تعني اعتمادًا شرعيًا شاملًا للتطبيق.</p>
+              <ul className="space-y-2">
+                <li><a className="underline hover:text-amber-200" href="https://quranenc.com/">QuranEnc.com</a> — ترجمات المعاني والتفسير</li>
+                <li><a className="underline hover:text-amber-200" href="https://hadeethenc.com/">HadeethEnc.com</a> — الأحاديث وشروحها</li>
+                <li><a className="underline hover:text-amber-200" href="https://islamhouse.com/">IslamHouse.com</a> — المكتبة الإسلامية</li>
+              </ul>
+              <p className="text-xs leading-relaxed text-emerald-200">يلتزم المشروع بنقل نصوص الشركاء كما نُشرت، مع التوثيق بجوار كل مادة وعدم إعادة صياغتها بالذكاء الاصطناعي.</p>
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold text-amber-200">التطوير والتواصل</h2>
+              <p className="text-emerald-100">ZOOKA AI — الإمارات العربية المتحدة</p>
+              <a className="block break-all underline hover:text-amber-200" href="mailto:info@zooka-ai.com" dir="ltr">info@zooka-ai.com</a>
+              <a className="block underline hover:text-amber-200" href="https://zooka-ai.com/">الموقع الرسمي لـ ZOOKA AI</a>
+              <a className="block underline hover:text-amber-200" href="https://github.com/ZOOKA-AI/zekr-ai-quran-tafseer">المستودع الرسمي على GitHub</a>
+              <a className="block underline hover:text-amber-200" href="https://github.com/ZOOKA-AI/zekr-ai-quran-tafseer/blob/main/LICENSE">رخصة الكود MIT</a>
+              <p className="text-xs leading-relaxed text-emerald-200">للإبلاغ عن خطأ في المحتوى أو التوثيق، تواصل معنا عبر البريد. حقوق المواد الأصلية محفوظة لأصحابها وفق شروطهم.</p>
+            </section>
+          </div>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-800 pt-5 text-xs text-emerald-200">
+            <span dir="ltr">© {new Date().getFullYear()} ZOOKA AI · Zekr AI</span>
+            <span>المصدر أولًا • أمانة النص • معرفة متاحة للجميع</span>
           </div>
         </div>
       </footer>
