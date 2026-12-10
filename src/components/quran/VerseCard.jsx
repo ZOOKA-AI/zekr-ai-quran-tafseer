@@ -23,8 +23,9 @@ const VerseCard = ({ verse, onBookmark }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef(null);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(verse.arabic_text);
+  const shareText = verse.arabic_source_url ? verse.arabic_text + '\n\nالمصدر: QuranEnc.com\n' + verse.arabic_source_url : verse.arabic_text;
+  const handleCopy = async () => {
+    try { await navigator.clipboard.writeText(shareText); } catch { toast.error('تعذر النسخ'); return; }
     setCopied(true);
     toast.success('تم النسخ بنجاح');
     setTimeout(() => setCopied(false), 2000);
@@ -34,7 +35,7 @@ const VerseCard = ({ verse, onBookmark }) => {
     if (navigator.share) {
       navigator.share({
         title: `سورة - آية ${verse.verse_number}`,
-        text: verse.arabic_text,
+        text: shareText,
       });
     } else {
       toast.info('المشاركة غير متوفرة على هذا المتصفح');
@@ -80,7 +81,7 @@ const VerseCard = ({ verse, onBookmark }) => {
   }, []);
 
   return (
-    <Card className="bg-white border-2 border-gray-100 hover:border-emerald-200 transition-all shadow-md hover:shadow-xl">
+    <Card data-testid="public-verse-card" className="bg-white border-2 border-gray-100 hover:border-emerald-200 transition-all shadow-md hover:shadow-xl">
       <div className="p-6">
         <QuranEncPanel surah={verse.surah_number} ayah={verse.verse_number} />
         {/* Header */}
@@ -136,7 +137,7 @@ const VerseCard = ({ verse, onBookmark }) => {
           </div>
         </div>
 
-        <p className="mb-4 text-xs text-gray-600">نص القراءة من بيانات التطبيق السابقة؛ للترجمات والتفسير الموثق استخدم لوحة QuranEnc أعلاه. لا تُنسب البيانات القديمة إلى الشريك.</p>
+        <p className="mb-4 text-xs text-gray-600">{verse.arabic_source_url ? <>النص العربي من <a className="underline" href={verse.arabic_source_url} target="_blank" rel="noopener noreferrer">QuranEnc.com</a>.</> : 'نص القراءة من بيانات التطبيق السابقة. لا تُنسب البيانات القديمة إلى الشريك.'}</p>
         <BookmarkDialog
           isOpen={showBookmarkDialog}
           onClose={() => setShowBookmarkDialog(false)}
