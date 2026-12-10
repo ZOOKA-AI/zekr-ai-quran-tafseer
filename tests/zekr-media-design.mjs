@@ -1,6 +1,6 @@
 import {chromium,webkit,devices} from 'playwright';
 import assert from 'node:assert/strict';
-const SITE='https://quran.zekr.by.zooka-ai.com';
+const SITE='https://zekr-fh99p94gq-zooka-ai1.vercel.app';
 const browser=process.argv[2]==='webkit'?await webkit.launch({headless:true}):await chromium.launch({channel:'chrome',headless:true});
 const profiles=process.argv[2]==='webkit'?[{name:'iOS WebKit emulation',options:devices['iPhone 13']}]:[{name:'desktop Chrome',options:{viewport:{width:1440,height:900}}},{name:'Android Chrome emulation',options:devices['Pixel 7']}];
 let failures=0;
@@ -132,18 +132,53 @@ for(const profile of profiles){
  await page.getByRole('button',{name:'إيقاف الصوت',exact:true}).click();
  console.log('PASS '+profile.name+' Al Ain prayer and real Fajr adhan');
  await page.goto(SITE+'/radio',{waitUntil:'domcontentloaded'});await page.getByTestId('verified-radio').waitFor();
- const radio=page.getByTestId('verified-radio');await radio.getByRole('searchbox',{name:'ابحث عن إذاعة'}).fill('مشاري');
- const station=radio.getByRole('button',{name:/مشاري/}).first();await station.waitFor();
+
+ const radio=page.getByTestId('verified-radio'),national=page.getByTestId('national-live-radio');
+ await national.getByRole('heading',{name:'إذاعات القرآن الرسمية المباشرة'}).waitFor();
+ assert.equal(await national.getByRole('listitem').count(),3);
+ for(const [button,id,host] of [['مصر','eg-cairo','misrquran.gov.eg'],['السعودية','sa-quran','radioplus.sba.sa'],['الإمارات','ae-abudhabi','www.admn.ae']]){
+   await national.getByRole('button',{name:button,exact:true}).click();
+   assert.equal(await national.getByRole('listitem').count(),1);
+   assert.equal(new URL(await national.getByTestId(id).getAttribute('href')).hostname,host);
+ }
+ await national.getByRole('button',{name:'كل الدول',exact:true}).click();
+ assert.equal(await national.getByRole('listitem').count(),3);
+ const recorded=page.getByTestId('recorded-ibtihalat');await recorded.getByText(/ليست بثًا مباشرًا/).waitFor();assert.equal(await recorded.getByRole('listitem').count(),5);
+ const naq=await recorded.getByTestId('naqshabandi').getAttribute('href');assert.match(naq,/^https:\/\/misrquran\.gov\.eg\/audio-details\//);
+ assert.equal(await radio.locator('video').count(),0,'radio must be audio only');
+ const pinned=page.getByTestId('persistent-radio-bar');
+ assert.equal(await pinned.isVisible(),false,'radio must not play automatically');
+ console.log('PASS '+profile.name+' three country filters, five separately labeled recordings and audio-only radio');
+ await radio.getByRole('searchbox',{name:'ابحث عن إذاعة'}).fill('إبراهيم الأخضر');
+ const station=radio.getByRole('button',{name:'إبراهيم الأخضر',exact:true});await station.waitFor();
  const audio=page.getByTestId('official-radio-player');
  const radioState=()=>audio.evaluate(a=>({source:a.currentSrc,paused:a.paused,ready:a.readyState,network:a.networkState,time:a.currentTime,error:a.error?.code??null}));
  page.on('response',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO HTTP',r.status(),r.url(),r.headers()['content-type']);});
  page.on('requestfailed',r=>{if(r.url().includes('qurango.net/radio/'))console.log('RADIO NETWORK',r.url(),r.failure()?.errorText);});
  await station.click();await audio.waitFor();
  assert.equal(await audio.getAttribute('crossorigin'),'anonymous');
- assert.equal(await radio.getByTestId('official-radio-source').getAttribute('href'),await audio.getAttribute('src'));
+ assert.equal(await pinned.getByTestId('official-radio-source').getAttribute('href'),await audio.getAttribute('src'));
  assert.match(await audio.getAttribute('src'),/^https:\/\/(?:(?:www|backup)\.)?qurango\.net\/radio\//i);
- try{await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:20000});}catch{console.log('RADIO FIRST WAIT',JSON.stringify(await radioState()));await radio.getByRole('button',{name:'إعادة محاولة البث',exact:true}).click();await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:35000}).catch(async e=>{console.log('RADIO FINAL WAIT',JSON.stringify(await radioState()));throw e;});}
+ try{await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:20000});}catch{console.log('RADIO FIRST WAIT',JSON.stringify(await radioState()));await pinned.getByRole('button',{name:'إعادة محاولة البث',exact:true}).click();await page.waitForFunction(()=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>.2&&!a.error;},{},{timeout:35000}).catch(async e=>{console.log('RADIO FINAL WAIT',JSON.stringify(await radioState()));throw e;});}
+
  console.log('PASS '+profile.name+' live publisher radio');
+ const t0=(await radioState()).time;
+ await radio.getByRole('link',{name:'البث المرئي في قسم المرئيات'}).click();
+ await page.getByTestId('zekr-videos-page').waitFor();
+ await page.waitForFunction(({t0})=>{const a=document.querySelector('[data-testid="official-radio-player"]');return a&&!a.paused&&a.currentTime>t0;},{t0},{timeout:20000});
+ console.log('PASS '+profile.name+' radio audio continues after route navigation');
+ await pinned.getByRole('button',{name:'إغلاق الإذاعة'}).click();
+ assert.equal(await audio.getAttribute('src'),null,'stop frees previous stream');
+ assert.equal(await pinned.isVisible(),false);
+ const videoPanelEntry=page.getByTestId('haramain-tv-destination');
+ await videoPanelEntry.getByRole('button',{name:'اعرض قنوات الحرمين المباشرة'}).click();
+ const tv=videoPanelEntry.getByTestId('official-live-tv');await tv.waitFor();
+ assert.equal(await tv.locator('video,iframe').count(),0);
+ const links=await tv.getByRole('link',{name:'صفحة البث لدى MP3Quran'}).evaluateAll(els=>els.map(e=>e.href));
+ assert.deepEqual(links,['https://www.mp3quran.net/ar/live/3','https://www.mp3quran.net/ar/live/4']);
+ assert.equal(await tv.getByRole('link',{name:'القناة الرسمية'}).count(),2);
+ console.log('PASS '+profile.name+' separate Haramain video publication links, no dead embedded player');
+
  const width=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(width.doc<=width.view+2,JSON.stringify(width));assert.deepEqual(errors,[]);
  }catch(e){failures++;console.error('FAIL '+profile.name+' '+(e.stack||e.message).slice(0,3500));}
  finally{await ctx.close();}
