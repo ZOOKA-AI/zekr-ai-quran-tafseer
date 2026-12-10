@@ -10,12 +10,21 @@
 //   1) سورة الفاتحة: نسخة محلية مرفقة مع التطبيق (public/tafsir-seed) تعمل دون إنترنت.
 //   2) غيرها: CDN مثبّت على إيداع محدد، ثم تُحفظ في Cache Storage لتبقى متاحة دون اتصال.
 
-const DATA_COMMIT = 'b6d01854b1b2e019e66cdaef6132e25521ee86f2';
+export const DATA_COMMIT = 'b6d01854b1b2e019e66cdaef6132e25521ee86f2';
 const CDN_BASE = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@${DATA_COMMIT}/tafsir`;
 const SEED_BASE = `${import.meta.env?.BASE_URL ?? '/'}tafsir-seed`;
 const SEED_SURAH = 1;
 const CACHE_NAME = 'zekr-tafsir-v1';
 const MAX_LOOKBACK = 15;
+
+export function tafsirSnapshot(slug,surah,ayah,data,savedAt=new Date()) {
+  const source=TAFSIR_SOURCES.find(s=>s.slug===slug);
+  const fromAyah=data?.fromAyah;
+  if(!source||!Number.isInteger(surah)||surah<1||surah>114||!Number.isInteger(ayah)||ayah<1||ayah>286||!Number.isInteger(fromAyah)||fromAyah<1||fromAyah>ayah||ayah-fromAyah>MAX_LOOKBACK||typeof data?.text!=='string'||!data.text.trim())throw Error('invalid-tafsir-snapshot');
+  const title=source.name+' — '+surah+':'+ayah;
+  const url=CDN_BASE+'/'+slug+'/'+surah+'/'+fromAyah+'.json';
+  return {id:'tafsir:'+slug+':'+surah+':'+ayah,kind:'tafsir',source:'spa5k/tafsir_api',title,url,version:DATA_COMMIT,text:[data.text,'Source: spa5k/tafsir_api',title,'آية المصدر: '+surah+':'+fromAyah,'Version: '+DATA_COMMIT,url].join('\n\n'),ref:{slug,surah,ayah,fromAyah},savedAt:new Date(savedAt).toISOString()};
+}
 
 export const TAFSIR_SOURCES = [
   { slug: 'ar-tafsir-ibn-kathir', name: 'تفسير ابن كثير', author: 'ابن كثير (ت 774هـ)' },

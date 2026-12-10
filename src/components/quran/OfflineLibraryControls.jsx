@@ -4,6 +4,7 @@ import {quranEnc,attributedText} from '@/lib/quranEnc';
 import {hadeethEnc,hadithText} from '@/lib/hadeethEnc';
 import {islamHouse,islamHouseText} from '@/lib/islamHouse';
 import {listSnapshots,saveSnapshot} from '@/lib/offlineStore';
+import {getTafsir,tafsirSnapshot} from '@/lib/localTafsir';
 
 const changed='zekr-offline-library-change';
 function notify(){window.dispatchEvent(new Event(changed));}
@@ -19,19 +20,21 @@ async function enableReader(){
  if(!reg.active){
  await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('not-ready')),15000))]);
  }
- const cache=await caches.open('zekr-offline-reader-v1');
+ const cache=await caches.open('zekr-offline-reader-v2');
  if(!await cache.match('/offline-library.html')||!await cache.match('/offline-library.js')||!await cache.match('/offline-store.js'))throw Error('not-cached');
 }
-export function SavePartnerSnapshot({kind,item}){
+function SavePublicSnapshot({makeSnapshot}){
  const [busy,setBusy]=useState(false);
  async function save(){
  if(busy)return;setBusy(true);
- try{saveSnapshot(snapshot(kind,item));notify();try{await enableReader();toast.success('تم الحفظ والمكتبة جاهزة دون اتصال');}catch{toast.info('تم حفظ النص؛ تفعيل القارئ دون اتصال يحتاج إعادة المحاولة');}}
+ try{saveSnapshot(makeSnapshot());notify();try{await enableReader();toast.success('تم الحفظ والمكتبة جاهزة دون اتصال');}catch{toast.info('تم حفظ النص؛ تفعيل القارئ دون اتصال يحتاج إعادة المحاولة');}}
  catch{toast.error('تعذر الحفظ؛ قد يكون التخزين ممتلئًا أو غير متاح');}
  finally{setBusy(false);}
  }
  return <button type="button" disabled={busy} className="underline" onClick={save}>{busy?'جاري الحفظ…':'حفظ في مكتبتي دون اتصال'}</button>;
 }
+export function SavePartnerSnapshot({kind,item}){return <SavePublicSnapshot makeSnapshot={()=>snapshot(kind,item)}/>;}
+export function SaveTafsirSnapshot({slug,surah,ayah,data}){return <SavePublicSnapshot makeSnapshot={()=>tafsirSnapshot(slug,surah,ayah,data)}/>;}
 export function OfflineLibraryControls(){
  const [items,setItems]=useState([]),[busy,setBusy]=useState(''),[ready,setReady]=useState(false);
  function reload(){try{setItems(listSnapshots());}catch{toast.error('تعذر قراءة المكتبة المحلية');}}
@@ -39,7 +42,7 @@ export function OfflineLibraryControls(){
  async function prepare(){setBusy('prepare');try{await enableReader();setReady(true);toast.success('المكتبة جاهزة دون اتصال');}catch{toast.error('تعذر تفعيل المكتبة دون اتصال');}finally{setBusy('');}}
  async function refresh(v){
  setBusy(v.id);
- try{const a=v.ref;const fresh=v.kind==='quran'?await quranEnc.verse(a.key,a.surah,a.ayah):v.kind==='hadith'?await hadeethEnc.hadith(a.language,a.id):await islamHouse.item(a.id,a.language);saveSnapshot(snapshot(v.kind,fresh));reload();toast.success('تم التحقق من المصدر وتحديث النسخة المحفوظة');}
+ try{const a=v.ref;if(v.kind==='tafsir'){saveSnapshot(tafsirSnapshot(a.slug,a.surah,a.ayah,await getTafsir(a.slug,a.surah,a.ayah)));}else{const fresh=v.kind==='quran'?await quranEnc.verse(a.key,a.surah,a.ayah):v.kind==='hadith'?await hadeethEnc.hadith(a.language,a.id):await islamHouse.item(a.id,a.language);saveSnapshot(snapshot(v.kind,fresh));}reload();toast.success('تم التحقق من المصدر وتحديث النسخة المحفوظة');}
  catch{toast.error('تعذر تحديث المصدر؛ بقيت النسخة السابقة محفوظة');}
  finally{setBusy('');}
  }
