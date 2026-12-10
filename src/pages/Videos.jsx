@@ -1,11 +1,15 @@
-import {Film} from 'lucide-react';
+import {Film,BookOpen,Headphones,Library} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import MediaShelf from '@/components/listening/MediaShelf';
-
 import {partnerCatalogUrl} from '@/lib/listeningMedia';
 
 export default function Videos(){
- return <div data-testid="zekr-videos-page" dir="rtl" className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:px-6">
- <header className="rounded-2xl bg-emerald-950 p-5 text-white"><Film className="mb-2 h-8 w-8 text-amber-200"/><h1 className="text-2xl font-bold sm:text-3xl">المكتبة المرئية</h1><p className="mt-2 text-sm leading-relaxed text-emerald-100">تصفّح صفوف القرآن والتفسير والعبادات والسيرة، وابحث في العناوين وأوصاف الناشر وأسماء المُعدّين أو حمّل المزيد من فهرس IslamHouse.com. لا يبدأ الفيديو إلا بعد اختيار ملف التشغيل.</p><a href={partnerCatalogUrl('videos')} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm text-amber-200 underline">المكتبة الكاملة على IslamHouse</a></header>
+ return <div data-testid="zekr-videos-page" className="zekr-media-page" dir="rtl">
+ <header className="zekr-media-hero">
+  <p className="zekr-media-kicker flex items-center gap-2"><Film className="h-4 w-4"/> ذِكر · مشاهدة ومعرفة</p>
+  <div><h1>مكتبتك المرئية</h1><p className="zekr-media-muted mt-2">اكتشف القرآن والتفسير والعبادات والسيرة. مواد كاملة من الناشر، مجانية ودون إعلانات داخلية.</p></div>
+  <div className="zekr-media-hero-actions"><Link to="/home" className="zekr-media-button"><Headphones className="h-4 w-4"/> الاستماع</Link><Link to="/quran" className="zekr-media-button"><BookOpen className="h-4 w-4"/> المصحف</Link><a href={partnerCatalogUrl('videos')} target="_blank" rel="noopener noreferrer" className="zekr-media-button"><Library className="h-4 w-4"/> المكتبة الأصلية</a></div>
+ </header>
  <MediaShelf type="videos" enabled discovery/>
  </div>
 }

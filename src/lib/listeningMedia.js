@@ -22,7 +22,7 @@ export function publisherMetadata(record){
 }
 export function partnerMedia(data,type){
  if(!['audios','videos'].includes(type)||!Array.isArray(data?.data))throw Error('invalid-catalog');
- return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com',cover:type==='videos'?publisherCover(x.image):null,...publisherMetadata(x)}));
+ return data.data.filter(x=>x?.type===type&&/^[1-9]\d{0,9}$/.test(String(x.id))&&typeof x.title==='string'&&x.title.trim()).map(x=>({id:String(x.id),title:x.title,type,url:'https://islamhouse.com/ar/'+type+'/'+x.id+'/',source:'IslamHouse.com',cover:publisherCover(x.image),...publisherMetadata(x)}));
 }
 export async function loadPartnerMedia(type,fetcher=fetch){
  if(!['audios','videos'].includes(type))throw Error('invalid-type');
@@ -44,7 +44,7 @@ export function parseMediaFiles(record,card){
  return record.attachments.flatMap((a,i)=>{
   try{const u=new URL(a.url),ext=String(a.extension_type).toUpperCase(),wanted=card.type==='audios'?'MP3':'MP4';
    if(u.protocol!=='https:'||!/^d[0-9]+\.islamhouse\.com$/.test(u.hostname)||u.username||u.password||u.port||u.hash||ext!==wanted||!u.pathname.toLowerCase().endsWith('.'+wanted.toLowerCase()))return [];
-   return [{id:'ih:'+card.id+':'+i,title:record.title,subtitle:originalText(a.title)||(record.attachments.length>1?'الملف '+(i+1)+' من '+record.attachments.length:'التسجيل الأصلي'),description:originalText(a.description),duration:originalText(a.duration),url:u.href,source,provider:'IslamHouse.com',kind:card.type==='audios'?'audio':'video'}];
+   return [{id:'ih:'+card.id+':'+i,title:record.title,subtitle:originalText(a.title)||(record.attachments.length>1?'الملف '+(i+1)+' من '+record.attachments.length:'التسجيل الأصلي'),description:originalText(a.description),duration:originalText(a.duration),url:u.href,source,cover:card.cover??null,provider:'IslamHouse.com',kind:card.type==='audios'?'audio':'video'}];
   }catch{return []}
  });
 }
