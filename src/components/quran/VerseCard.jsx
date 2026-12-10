@@ -6,9 +6,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookMarked, Share2, Copy, Check, Info, Link2, GitCompare, Pause, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BookmarkDialog from './BookmarkDialog';
-import SababNuzoolDialog from './SababNuzoolDialog';
-import RelatedVersesDialog from './RelatedVersesDialog';
-import CompareTafsirDialog from './CompareTafsirDialog';
 import QuranEncPanel from './QuranEncPanel';
 
 const RECITERS = [
@@ -23,9 +20,6 @@ const VerseCard = ({ verse, onBookmark }) => {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState('arabic');
   const [showBookmarkDialog, setShowBookmarkDialog] = useState(false);
-  const [showSababNuzool, setShowSababNuzool] = useState(false);
-  const [showRelatedVerses, setShowRelatedVerses] = useState(false);
-  const [showCompareTafsir, setShowCompareTafsir] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef(null);
 
@@ -142,66 +136,12 @@ const VerseCard = ({ verse, onBookmark }) => {
           </div>
         </div>
 
-        {/* Interactive Features Buttons */}
-        <div className="flex gap-2 mb-6 flex-wrap">
-          {verse.sabab_nuzool && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSababNuzool(true)}
-              className="flex items-center gap-2 border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-            >
-              <Info className="w-4 h-4" />
-              سبب النزول
-            </Button>
-          )}
-          {verse.related_verses && verse.related_verses.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowRelatedVerses(true)}
-              className="flex items-center gap-2 border-purple-200 hover:bg-purple-50 hover:text-purple-700"
-            >
-              <Link2 className="w-4 h-4" />
-              آيات متشابهة ({verse.related_verses.length})
-            </Button>
-          )}
-          {(verse.tafsir_saadi || verse.tafsir_kathir || verse.tafsir_tabari) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCompareTafsir(true)}
-              className="flex items-center gap-2 border-amber-200 hover:bg-amber-50 hover:text-amber-700"
-            >
-              <GitCompare className="w-4 h-4" />
-              مقارنة التفاسير
-            </Button>
-          )}
-        </div>
-
+        <p className="mb-4 text-xs text-gray-600">نص القراءة من بيانات التطبيق السابقة؛ للترجمات والتفسير الموثق استخدم لوحة QuranEnc أعلاه. لا تُنسب البيانات القديمة إلى الشريك.</p>
         <BookmarkDialog
           isOpen={showBookmarkDialog}
           onClose={() => setShowBookmarkDialog(false)}
           verse={verse}
           onSave={onBookmark}
-        />
-
-        <SababNuzoolDialog
-          isOpen={showSababNuzool}
-          onClose={() => setShowSababNuzool(false)}
-          verse={verse}
-        />
-
-        <RelatedVersesDialog
-          isOpen={showRelatedVerses}
-          onClose={() => setShowRelatedVerses(false)}
-          verse={verse}
-        />
-
-        <CompareTafsirDialog
-          isOpen={showCompareTafsir}
-          onClose={() => setShowCompareTafsir(false)}
-          verse={verse}
         />
 
         {/* Arabic Text */}
@@ -227,47 +167,8 @@ const VerseCard = ({ verse, onBookmark }) => {
             </div>
           </TabsContent>
 
-          <TabsContent value="translations" className="space-y-4">
-            {verse.translation_english && (
-              <div className="p-4 bg-blue-50 rounded-lg border border-blue-100">
-                <p className="text-xs font-semibold text-blue-700 mb-2">🇬🇧 English</p>
-                <p className="text-gray-700">{verse.translation_english}</p>
-              </div>
-            )}
-            {verse.translation_french && (
-              <div className="p-4 bg-purple-50 rounded-lg border border-purple-100">
-                <p className="text-xs font-semibold text-purple-700 mb-2">🇫🇷 Français</p>
-                <p className="text-gray-700">{verse.translation_french}</p>
-              </div>
-            )}
-            {verse.translation_urdu && (
-              <div className="p-4 bg-pink-50 rounded-lg border border-pink-100">
-                <p className="text-xs font-semibold text-pink-700 mb-2">🇵🇰 اردو</p>
-                <p className="text-gray-700 font-urdu" dir="rtl">{verse.translation_urdu}</p>
-              </div>
-            )}
-            {verse.translation_indonesian && (
-              <div className="p-4 bg-green-50 rounded-lg border border-green-100">
-                <p className="text-xs font-semibold text-green-700 mb-2">🇮🇩 Indonesia</p>
-                <p className="text-gray-700">{verse.translation_indonesian}</p>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="tafsir" className="space-y-4">
-            {verse.tafsir_saadi && (
-              <div className="p-4 bg-amber-50 rounded-lg border border-amber-100">
-                <p className="text-sm font-semibold text-amber-800 mb-2">تفسير السعدي</p>
-                <p className="text-gray-700 leading-relaxed">{verse.tafsir_saadi}</p>
-              </div>
-            )}
-            {verse.tafsir_kathir && (
-              <div className="p-4 bg-emerald-50 rounded-lg border border-emerald-100">
-                <p className="text-sm font-semibold text-emerald-800 mb-2">تفسير ابن كثير</p>
-                <p className="text-gray-700 leading-relaxed">{verse.tafsir_kathir}</p>
-              </div>
-            )}
-          </TabsContent>
+          <TabsContent value="translations"><p className="rounded-lg bg-emerald-50 p-4 text-gray-800">اختر الترجمة من لوحة QuranEnc الموثقة أعلى الآية.</p></TabsContent>
+          <TabsContent value="tafsir"><p className="rounded-lg bg-emerald-50 p-4 text-gray-800">اختر التفسير من لوحة QuranEnc أو افتح صفحة التفسير من المصدر.</p></TabsContent>
 
           <TabsContent value="info">
             <div className="grid grid-cols-2 gap-4">

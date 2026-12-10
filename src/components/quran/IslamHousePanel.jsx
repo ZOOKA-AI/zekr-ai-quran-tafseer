@@ -1,3 +1,4 @@
+import { partnerReportLink } from '@/lib/partnerReporting';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {islamHouse,islamHouseText} from '@/lib/islamHouse';
@@ -24,10 +25,10 @@ export default function IslamHousePanel(){
  <h4 className="font-bold whitespace-pre-wrap">{item.title}</h4>
  <p>Source: IslamHouse.com</p>
  <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">فتح المادة الأصلية كاملة</a>
- <button className="block underline" onClick={copy}>نسخ العنوان والمصدر</button>
+ <a className="block underline" href={partnerReportLink({source:item.source,url:item.url,reference:item.id})}>الإبلاغ عن خطأ للمصدر</a><button className="block underline" onClick={copy}>نسخ العنوان والمصدر</button>
  <button type="button" className="block underline" onClick={()=>downloadOfflineText(islamHouseText(item),`islamhouse-link-${item.id}`)}>حفظ عنوان ورابط المادة</button>
  <p className="text-xs">هذا الملف يحفظ العنوان والرابط فقط؛ فتح المادة الأصلية يحتاج إلى اتصال.</p>
  </article>}
- <a href="https://islamhouse.com/ar/" target="_blank" rel="noopener noreferrer" className="underline">تصفح المكتبة الأصلية</a>
+ <div className="flex flex-wrap gap-3 text-sm"><a href="https://islamhouse.com/ar/" target="_blank" rel="noopener noreferrer" className="underline">تصفح جميع المواد واللغات</a><a href="https://islamhouse.com/read/ar/" target="_blank" rel="noopener noreferrer" className="underline">الكتب الكاملة في القارئ الرسمي</a><a href="https://islamhouse.com/ar/services" target="_blank" rel="noopener noreferrer" className="underline">التصنيفات والصوتيات والمرئيات</a></div>
  </section>;
 }

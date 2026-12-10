@@ -3,9 +3,9 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { validVerse } from '@/lib/quranEnc';
 import { ALL_SURAHS } from '@/components/quran/QuranData';
 import AskAboutVerse from '@/components/tafsir/AskAboutVerse';
 import QuranEncPanel from '@/components/quran/QuranEncPanel';
@@ -14,10 +14,10 @@ import PartnerLibraryPanel from '@/components/quran/PartnerLibraryPanel';
 export default function Tafsir() {
   const [surah, setSurah] = useState(1);
   const [ayah, setAyah] = useState(1);
-  const [active, setActive] = useState('kathir');
 
   const { data: verse, isLoading } = useQuery({
     queryKey: ['tafsir', surah, ayah],
+    enabled: validVerse(surah,ayah),
     queryFn: async () => {
       const rows = await base44.entities.Verse.filter({ surah_number: surah, verse_number: ayah });
       return rows?.[0] || null;
@@ -39,7 +39,7 @@ export default function Tafsir() {
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-bold mb-2 text-emerald-700">اختر السورة</label>
-              <Select value={String(surah)} onValueChange={(v) => setSurah(Number(v))}>
+              <Select value={String(surah)} onValueChange={(v) => {setSurah(Number(v));setAyah(1);}}>
                 <SelectTrigger className="bg-white h-11 border-emerald-300">
                   <SelectValue placeholder="السورة" />
                 </SelectTrigger>
@@ -57,6 +57,7 @@ export default function Tafsir() {
               <Input
                 type="number"
                 min={1}
+                max={currentSurah?.verses_count || 1}
                 value={ayah}
                 onChange={(e) => setAyah(Number(e.target.value || 1))}
                 className="h-11 border-emerald-300"
@@ -88,54 +89,9 @@ export default function Tafsir() {
 
         <QuranEncPanel surah={surah} ayah={ayah} />
         <PartnerLibraryPanel />
-        <AskAboutVerse surah={surah} ayah={ayah} verseText={verse?.arabic_text} />
+        {validVerse(surah,ayah)&&<AskAboutVerse surah={surah} ayah={ayah} /> }
 
-        {/* Tafsir Tabs: تظهر فقط إن كان في قاعدة البيانات تفسير لهذه الآية */}
-        {(verse?.tafsir_kathir || verse?.tafsir_tabari || verse?.tafsir_saadi) && (
-        <Tabs value={active} onValueChange={setActive} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4 h-12">
-            <TabsTrigger value="kathir" className="text-base">ابن كثير</TabsTrigger>
-            <TabsTrigger value="tabari" className="text-base">الطبري</TabsTrigger>
-            <TabsTrigger value="saadi" className="text-base">السعدي</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="kathir">
-            <Card className="bg-white/90 border-2 border-emerald-200 shadow">
-              <CardContent className="p-6">
-                {verse?.tafsir_kathir ? (
-                  <div className="prose prose-slate max-w-none font-arabic leading-relaxed text-xl">{verse.tafsir_kathir}</div>
-                ) : (
-                  <p className="text-gray-600">تفسير ابن كثير غير متوفر لهذه الآية.</p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="tabari">
-            <Card className="bg-white/90 border-2 border-emerald-200 shadow">
-              <CardContent className="p-6">
-                {verse?.tafsir_tabari ? (
-                  <div className="prose prose-slate max-w-none font-arabic leading-relaxed text-xl">{verse.tafsir_tabari}</div>
-                ) : (
-                  <p className="text-gray-600">تفسير الطبري غير متوفر لهذه الآية.</p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="saadi">
-            <Card className="bg-white/90 border-2 border-emerald-200 shadow">
-              <CardContent className="p-6">
-                {verse?.tafsir_saadi ? (
-                  <div className="prose prose-slate max-w-none font-arabic leading-relaxed text-xl">{verse.tafsir_saadi}</div>
-                ) : (
-                  <p className="text-gray-600">تفسير السعدي غير متوفر لهذه الآية.</p>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-        )}
+        <p className="text-sm text-gray-700">التفسير القديم المخزن محفوظ دون حذف، ولا يُعرض هنا إلى أن يُتحقق من مصدره وإصداره.</p>
       </div>
     </div>
   );

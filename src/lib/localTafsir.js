@@ -43,7 +43,7 @@ function parseAyah(data, surah, ayah) {
   ) {
     throw new Error('tafsir-unexpected-shape');
   }
-  return stripFootnotes(data.text);
+  return data.text;
 }
 
 /** يعيد نص الآية، أو null إن لم يكن لها ملف (404). */

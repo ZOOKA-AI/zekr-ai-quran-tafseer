@@ -1,3 +1,4 @@
+import { partnerReportLink } from '@/lib/partnerReporting';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { quranEnc, validVerse, attributedText } from '@/lib/quranEnc';
@@ -46,7 +47,7 @@ export default function QuranEncPanel({surah, ayah}) {
           <p>Source: QuranEnc.com</p><p>{item.title}</p>
           <p className="whitespace-pre-wrap">{item.description}</p>
           <p>Version: {item.version}</p>
-          <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي</a>
+          <a className="underline" href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي</a><a className="mt-2 block underline" href={partnerReportLink({source:item.source,url:item.url,reference:`${item.key} / ${item.surah}:${item.ayah} / ${item.version}`})}>الإبلاغ عن خطأ للمصدر</a>
         </footer>
         <div className="flex flex-wrap gap-4">
           <button className="underline" onClick={copy}>نسخ مع المصدر</button>
