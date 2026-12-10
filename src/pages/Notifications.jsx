@@ -1,242 +1,31 @@
-import { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Bell, BellRing, Clock, BookOpen, Heart, Sparkles, Moon, Sun, Share2 } from 'lucide-react';
-import { toast } from 'sonner';
-
-const NOTIFICATIONS = [
-  {
-    id: 1,
-    icon: Sun,
-    title: '☀️ أذكار الصباح',
-    body: 'ابدأ يومك بذكر الله، افتح التطبيق واقرأ أذكار الصباح الآن، فبها تحفظ وتكفى 🌸',
-    time: '6:00 AM',
-    type: 'adhkar',
-    category: 'أذكار'
-  },
-  {
-    id: 2,
-    icon: Moon,
-    title: '🌙 أذكار المساء',
-    body: 'قبل أن تنام… دقائق مع أذكار المساء تمحو همّ اليوم وتجمع لك الأجر 🤍',
-    time: '6:00 PM',
-    type: 'adhkar',
-    category: 'أذكار'
-  },
-  {
-    id: 3,
-    icon: BookOpen,
-    title: '📖 آية اليوم',
-    body: 'آية واحدة تستطيع أن تغيّر يومك، افتح التطبيق واقرأ آية اليوم بتدبر.',
-    time: '9:00 AM',
-    type: 'quran',
-    category: 'قرآن'
-  },
-  {
-    id: 4,
-    icon: BookOpen,
-    title: '🎯 تذكير بخطتك في ختم القرآن',
-    body: 'لا تنسَ وردك من القرآن اليوم، استمر ولو صفحة واحدة… المهم أن لا ينقطع حبلك مع كتاب الله.',
-    time: '8:00 PM',
-    type: 'quran',
-    category: 'قرآن'
-  },
-  {
-    id: 5,
-    icon: Sparkles,
-    title: '🌿 جمعة مباركة',
-    body: 'أكثر من الصلاة على النبي ﷺ وقراءة سورة الكهف، وادعُ لمن تحب… جمعة طيبة عليك 🤍',
-    time: 'الجمعة 7:00 AM',
-    type: 'friday',
-    category: 'الجمعة'
-  },
-  {
-    id: 6,
-    icon: BookOpen,
-    title: '🕌 تذكير بسورة الكهف',
-    body: 'لا تنسَ قراءة سورة الكهف اليوم، فهي نورٌ ما بين الجمعتين.',
-    time: 'الجمعة 9:00 AM',
-    type: 'friday',
-    category: 'الجمعة'
-  },
-  {
-    id: 7,
-    icon: Heart,
-    title: '🤍 قل يا رب',
-    body: 'لو ضاق صدرك… ارفع يديك وقل: يا رب. افتح التطبيق واختر دعاء يطمئن قلبك.',
-    time: '12:00 PM',
-    type: 'dua',
-    category: 'دعاء'
-  },
-  {
-    id: 8,
-    icon: Heart,
-    title: '🌧️ دعاء الكرب والهم',
-    body: 'ما أصابك لم يكن ليخطئك… تعال نردد معًا أدعية تفريج الكرب من داخل التطبيق.',
-    time: '3:00 PM',
-    type: 'dua',
-    category: 'دعاء'
-  },
-  {
-    id: 9,
-    icon: Sparkles,
-    title: '🌟 سنة مهجورة',
-    body: 'تعرّف اليوم على سنة نبوية قد لا يعرفها الكثير، واعمل بها لتُحبَّ إلى الله أكثر.',
-    time: '10:00 AM',
-    type: 'sunnah',
-    category: 'سنة'
-  },
-  {
-    id: 10,
-    icon: Heart,
-    title: '❤️ دقيقة استغفار',
-    body: 'استغفر الله العظيم وأتوب إليه… كررها 100 مرة، وانظر لراحة قلبك بعدها.',
-    time: '5:00 PM',
-    type: 'istighfar',
-    category: 'استغفار'
-  },
-  {
-    id: 11,
-    icon: Share2,
-    title: 'شارك الأجر مع غيرك',
-    body: 'أرسل التطبيق لصديق أو قريب، فالدال على الخير كفاعله. اضغط وشارك الرابط الآن 🌱',
-    time: 'يومياً',
-    type: 'sharing',
-    category: 'مشاركة'
-  },
-  {
-    id: 12,
-    icon: Bell,
-    title: 'ما رأيك في التطبيق؟',
-    body: 'ساعدنا نحسّن تطبيقك الإسلامي برسالة بسيطة برأيك واقتراحاتك، رأيك يهمنا جدًا.',
-    time: 'أسبوعياً',
-    type: 'feedback',
-    category: 'تقييم'
-  },
-  {
-    id: 13,
-    icon: Clock,
-    title: '⏰ تذكير لطيف',
-    body: 'بين مشاغل الحياة لا تنسَ قلبك… افتح التطبيق وخُذ دقيقة ذكرٍ وقراءةٍ وراحة.',
-    time: '2:00 PM',
-    type: 'reminder',
-    category: 'تذكير'
-  },
-  {
-    id: 14,
-    icon: Sparkles,
-    title: '🌺 لحظات مع الله',
-    body: 'اجعل لك لحظات ثابتة كل يوم مع القرآن والذكر والدعاء، ونحن هنا لنذكّرك بها.',
-    time: 'يومياً',
-    type: 'reminder',
-    category: 'تذكير'
-  }
-];
-
-export default function NotificationsPage() {
-  const [filter, setFilter] = useState('all');
-
-  const filteredNotifications = filter === 'all' 
-    ? NOTIFICATIONS 
-    : NOTIFICATIONS.filter(n => n.type === filter);
-
-  const categories = [
-    { id: 'all', label: 'الكل' },
-    { id: 'adhkar', label: 'أذكار' },
-    { id: 'quran', label: 'قرآن' },
-    { id: 'friday', label: 'الجمعة' },
-    { id: 'dua', label: 'دعاء' },
-    { id: 'sunnah', label: 'سنة' }
-  ];
-
-  const handleShare = (notification) => {
-    const text = `${notification.title}\n\n${notification.body}`;
-    if (navigator.share) {
-      navigator.share({ text });
-    } else {
-      navigator.clipboard.writeText(text);
-      toast.success('تم النسخ! 📋');
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-amber-50" dir="rtl">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 text-white">
-        <div className="max-w-7xl mx-auto px-6 py-16">
-          <div className="text-center">
-            <div className="mb-6">
-              <div className="inline-block p-4 bg-white/10 rounded-2xl backdrop-blur-sm">
-                <BellRing className="w-16 h-16 text-amber-300" />
-              </div>
-            </div>
-            <h1 className="text-5xl font-bold mb-4">الإشعارات والتذكيرات</h1>
-            <p className="text-xl text-emerald-100">تذكيرات يومية لتبقى على صلة دائمة مع الله</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        {/* Filters */}
-        <div className="flex gap-3 mb-8 flex-wrap justify-center">
-          {categories.map(cat => (
-            <Button
-              key={cat.id}
-              onClick={() => setFilter(cat.id)}
-              variant={filter === cat.id ? 'default' : 'outline'}
-              className={filter === cat.id 
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                : 'hover:bg-emerald-50'}
-            >
-              {cat.label}
-            </Button>
-          ))}
-        </div>
-
-        {/* Notifications Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredNotifications.map(notification => {
-            const Icon = notification.icon;
-            return (
-              <Card key={notification.id} className="bg-white hover:shadow-xl transition-all border-2 border-emerald-100 hover:border-emerald-300">
-                <div className="p-6">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xl font-bold text-gray-800">{notification.title}</h3>
-                        <Badge className="bg-emerald-100 text-emerald-700">
-                          {notification.category}
-                        </Badge>
-                      </div>
-                      <p className="text-gray-600 leading-relaxed mb-3">
-                        {notification.body}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <Clock className="w-4 h-4" />
-                          <span>{notification.time}</span>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleShare(notification)}
-                          className="text-emerald-600 hover:text-emerald-700"
-                        >
-                          <Share2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
+import {useState,useEffect} from 'react';
+import {Link} from 'react-router-dom';
+import {Bell,CheckCircle2,BookOpen} from 'lucide-react';
+import {usePrayer} from '@/components/prayer/PrayerProvider';
+import ReminderSettings from '@/components/prayer/ReminderSettings';
+import {HABITS,HABIT_IDS,localDay,readDaily,toggleDaily} from '@/lib/dailyWorship';
+export default function NotificationsPage(){
+ const {calendar,now}=usePrayer();
+ const day=localDay(now,calendar?.zone||Intl.DateTimeFormat().resolvedOptions().timeZone);
+ const [record,setRecord]=useState(()=>({day,items:readDaily('habits',day,HABIT_IDS)}));
+ const [error,setError]=useState('');
+ const items=record.day===day?record.items:readDaily('habits',day,HABIT_IDS);
+ const isFriday=new Date(day+'T12:00:00Z').getUTCDay()===5;
+ useEffect(()=>{const reload=()=>setRecord({day,items:readDaily('habits',day,HABIT_IDS)});reload();window.addEventListener('storage',reload);return()=>window.removeEventListener('storage',reload);},[day]);
+ function toggle(id){try{setRecord({day,items:toggleDaily('habits',day,id,HABIT_IDS)});setError('');}catch{setError('تعذر الحفظ على هذا الجهاز؛ لم يُسجل التغيير.');}}
+ return <div data-testid="worship-center" className="mx-auto max-w-4xl space-y-5 px-3 py-5 sm:px-6" dir="rtl">
+  <header className="rounded-2xl bg-emerald-950 p-6 text-white">
+   <Bell className="h-8 w-8 text-amber-200"/><h1 className="mt-3 text-2xl font-bold sm:text-3xl">وردك اليومي والتذكيرات</h1>
+   <p className="mt-2 text-sm text-emerald-100">نظّم أوقاتك مع الصلاة والقرآن والذكر، واختر ما ترغب أن يذكّرك به ذِكر.</p>
+   <nav className="mt-4 flex flex-wrap gap-3 text-sm text-amber-200"><a href="#daily-habits" className="underline">متابعة اليوم</a><a href="#reminder-preferences" className="underline">الإشعارات</a><Link to="/PrayerTimes" className="underline">مواقيت الصلاة والأذان</Link></nav>
+  </header>
+  <section id="daily-habits" className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-4 text-gray-900 dark:bg-slate-900 dark:text-white dark:border-emerald-900" data-testid="daily-habits">
+   <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="h-5 w-5 text-emerald-700"/> سجل العبادات الشخصي</h2><time dateTime={day} dir="ltr" className="text-sm">{day}</time></div>
+   <p className="text-sm">تسجيل اختياري يدوي على هذا الجهاز فقط، دون إرسال للسحابة أو احتساب أجر أو تقييم ديني. لكل يوم سجل مستقل.</p>
+   <div className="grid gap-2 sm:grid-cols-2">{HABITS.filter(([id])=>id!=='friday'||isFriday).map(([id,label])=><label key={id} className="flex min-h-11 items-center gap-3 rounded-lg border border-emerald-100 px-3 py-2 dark:border-emerald-900"><input type="checkbox" data-testid={'habit-'+id} checked={items.includes(id)} onChange={()=>toggle(id)}/>{label}</label>)}</div>
+   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
+   <div className="flex flex-wrap gap-4 text-sm"><Link to="/Quran" className="underline"><BookOpen className="inline h-4 w-4 ml-1"/>المصحف</Link><Link to="/Adhkar" className="underline">الأذكار</Link><Link to="/MemorizationPlan" className="underline">خطة الحفظ</Link><Link to="/Duaa" className="underline">الأدعية</Link></div>
+  </section>
+  <div id="reminder-preferences"><ReminderSettings/></div>
+ </div>;
 }

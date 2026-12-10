@@ -50,7 +50,7 @@ export default function Layout({children,currentPageName}){
     { name: 'حسابي', path: 'Profile', icon: User },
     { name: 'المفضلة', path: 'Bookmarks', icon: BookMarked },
     { name: 'خدمة الأيتام', path: 'OrphansService', icon: Heart },
-    { name: 'الإشعارات', path: 'Notifications', icon: Bell },
+    { name: 'وردي والتذكيرات', path: 'Notifications', icon: Bell },
   ];
 
 
