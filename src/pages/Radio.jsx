@@ -8,6 +8,9 @@ import {sendAudioEvent,onAudioEvent} from '@/components/system/AudioBus';
 
 const provider='https://www.mp3quran.net/ar/radios';
 const RadioContext=createContext(null);
+// Put the classic streams first only when they are still in the provider's public catalog.
+const classicPaths=['/radio/tarateel','/radio/tafseer','/radio/nidaaislam'];
+function classicPriority(station){const i=classicPaths.indexOf(new URL(station.url).pathname.replace(/\/$/,''));return i<0?classicPaths.length:i;}
 
 // This provider and its one audio element live in the app shell, not the route.
 export function RadioProvider({children}){
@@ -63,10 +66,9 @@ export default function RadioPage(){
  const list=useQuery({queryKey:['mp3quran-official-radios'],queryFn:()=>loadRadios(),retry:false,staleTime:3600000});
  const [query,setQuery]=useState(''),[limit,setLimit]=useState(40);
  const {selected,playing,start,pause}=useRadio();
- const matches=(list.data??[]).filter(x=>x.name.includes(query.trim()));
+ const matches=(list.data??[]).filter(x=>x.name.includes(query.trim())).sort((a,b)=>classicPriority(a)-classicPriority(b));
  return <div data-testid="verified-radio" dir="rtl" className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
-  <header className="rounded-2xl bg-emerald-950 p-6 text-white"><RadioIcon className="mb-2 h-8 w-8 text-amber-200"/><h1 className="text-2xl font-bold">راديو ذِكر</h1><p className="mt-2 text-emerald-100">صوت فقط: إذاعات الدول على الهواء، وابتهالات وتواشيح مسجّلة، وتلاوات مستمرة. لا تشغيل تلقائي.</p><nav aria-label="أقسام الراديو" className="mt-4 flex flex-wrap gap-3 text-sm text-amber-200"><a className="underline" href="#live-radio">بث الدول المباشر</a><a className="underline" href="#ibtihalat">ابتهالات وتواشيح</a><a className="underline" href="#reciter-radio">قنوات التلاوة</a><Link className="underline" to="/videos">البث المرئي في قسم المرئيات</Link></nav></header>
-  <OfficialRadioDirectory onOpenSource={pause} />
+  <header className="rounded-2xl bg-emerald-950 p-6 text-white"><RadioIcon className="mb-2 h-8 w-8 text-amber-200"/><h1 className="text-2xl font-bold">راديو ذِكر</h1><p className="mt-2 text-emerald-100">اختَر محطة لتسمعها مباشرة داخل ذِكر. روابط إذاعات الدول والتسجيلات موجودة أسفل المشغّل. لا تشغيل تلقائي.</p><nav aria-label="أقسام الراديو" className="mt-4 flex flex-wrap gap-3 text-sm text-amber-200"><a className="underline" href="#reciter-radio">استمع داخل ذِكر</a><a className="underline" href="#live-radio">مواقع إذاعات الدول</a><a className="underline" href="#ibtihalat">ابتهالات وتواشيح</a><Link className="underline" to="/videos">البث المرئي في قسم المرئيات</Link></nav></header>
   <section id="reciter-radio" aria-labelledby="reciter-radio-title" className="scroll-mt-24 space-y-3"><h2 id="reciter-radio-title" className="text-xl font-bold">قنوات التلاوة المستمرة</h2><p className="text-sm">أسماء القنوات وروابطها كما يوفّرها MP3Quran. يبقى المشغّل أثناء التنقل داخل ذِكر.</p><a href={provider} target="_blank" rel="noopener noreferrer" className="text-sm underline">فهرس الإذاعات الأصلي</a>
    {list.isFetching&&<p role="status">جاري تحميل القنوات…</p>}{list.isError&&<div role="alert">تعذر جلب الإذاعات. <button className="min-h-11 underline" onClick={()=>list.refetch()}>إعادة المحاولة</button> أو <a href={provider} className="underline">افتح المصدر</a>.</div>}
    <label className="block text-sm">ابحث عن إذاعة<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(40);}} className="mt-1 min-h-11 w-full rounded-lg border bg-transparent px-3"/></label>
@@ -74,5 +76,6 @@ export default function RadioPage(){
    <div className="grid gap-2 sm:grid-cols-2">{matches.slice(0,limit).map(s=><button type="button" key={s.id} aria-pressed={selected?.id===s.id} onClick={()=>{if(selected?.id===s.id&&playing)pause();else start(s);}} className="min-h-11 rounded-xl border p-3 text-right font-medium">{s.name}</button>)}</div>
    {matches.length>limit&&<button className="min-h-11 rounded-lg border px-3" onClick={()=>setLimit(n=>n+40)}>المزيد من الإذاعات</button>}
   </section>
+  <OfficialRadioDirectory onOpenSource={pause} />
  </div>;
 }
