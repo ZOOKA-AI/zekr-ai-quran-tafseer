@@ -57,9 +57,10 @@ for(const profile of profiles){
  await page.getByRole('button',{name:'فتح القائمة'}).click();
  await page.getByRole('link',{name:'خطة الحفظ',exact:true}).filter({visible:true}).first().click();
  await page.waitForURL('**/memorizationplan',{timeout:45000});
+ await page.getByText('لم تُسجّل أي أيام حفظ بعد.',{exact:false}).waitFor();
+ await page.getByTestId('partner-video-player').waitFor({state:'detached',timeout:45000});
  assert.equal(await page.getByTestId('partner-video-player').count(),0);
  console.log('PASS '+profile.name+' video unmounted during normal navigation');
- await page.getByText('لم تُسجّل أي أيام حفظ بعد.',{exact:false}).waitFor();
  await page.getByRole('textbox',{name:'السورة أو الآيات للحفظ'}).fill('الفاتحة');
  await page.getByRole('spinbutton',{name:'عدد الصفحات'}).fill('1');
  await page.getByRole('button',{name:'إضافة يوم',exact:true}).click();
