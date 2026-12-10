@@ -37,13 +37,13 @@ export function PrayerProvider({children}){
  useEffect(()=>{if(audio.current)audio.current.volume=settings.volume;},[settings.volume]);
  useEffect(()=>onAudioEvent(({action,except})=>{if(action==='requestStopOthers'&&except!=='adhan')stop();}),[]);
  useEffect(()=>{
-  if(!settings.enabled||!calendar||document.visibilityState!=='visible')return;
+  if(!settings.enabled||!calendar||calendar.method!==settings.method||inflight.current||Date.now()-calendar.savedAt>48*3600000||document.visibilityState!=='visible')return;
   const events=dueEvents(reminderEvents(calendar,settings),now,seen.current);
   for(const e of events){seen.current.add(e.id);
    const deliver=async()=>{const key='zekr-reminder-delivered:'+e.id;try{if(localStorage.getItem(key))return;localStorage.setItem(key,String(now));}catch{}
     toast.info(e.title,{id:e.id,duration:7000,action:{label:'فتح',onClick:()=>{window.location.href=e.route;}}});
     if('Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker?.getRegistration('/');if(reg?.active)await reg.showNotification(e.title,{body:'ذِكر — تذكير حسب إعداداتك',tag:e.id,data:{route:e.route}});else new Notification(e.title,{tag:e.id});}catch{}}
-    if(e.kind==='prayer'&&settingsRef.current.sound&&armed.current&&document.visibilityState==='visible')void play(e.key);
+    if(e.kind==='prayer'&&settingsRef.current.enabled&&settingsRef.current.sound&&armed.current&&document.visibilityState==='visible'&&!inflight.current)void play(e.key);
    };
    if(navigator.locks)void navigator.locks.request('zekr-prayer-'+e.id,deliver);else void deliver();
   }
