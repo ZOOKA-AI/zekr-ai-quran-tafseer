@@ -96,25 +96,8 @@ export default function SurahView() {
 
   const displayedVerses = searchResults || verses;
 
-  // Sample data if database is empty
-  const sampleVerses = verses.length === 0 ? [
-    {
-      id: '1',
-      surah_number: surahNumber,
-      verse_number: 1,
-      arabic_text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-      transliteration: 'Bismillah ir-Rahman ir-Raheem',
-      translation_english: 'In the name of Allah, the Most Gracious, the Most Merciful',
-      translation_french: 'Au nom d\'Allah, le Tout Miséricordieux, le Très Miséricordieux',
-      translation_urdu: 'اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے',
-      translation_indonesian: 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang',
-      tafsir_saadi: 'البسملة: الافتتاح باسم الله الذي له الأسماء الحسنى والصفات العلى، الرحمن الذي وسعت رحمته كل شيء، الرحيم الذي خص المؤمنين برحمته الخاصة.',
-      juz: 1,
-      page: 1
-    }
-  ] : [];
-
-  const versesToShow = displayedVerses.length > 0 ? displayedVerses : sampleVerses;
+  // Never substitute example text for a missing Quran verse.
+  const versesToShow = displayedVerses;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-amber-50" dir="rtl">
