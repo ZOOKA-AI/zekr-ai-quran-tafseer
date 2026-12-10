@@ -1,7 +1,7 @@
-name: Zekr media redesign acceptance
+name: Zekr exact Preview browser verification
 on:
   push:
-    branches: [qa/zekr-release-acceptance-65]
+    branches: [qa/zekr-safari-origin-237b7a3a]
 permissions:
   contents: read
 jobs:
