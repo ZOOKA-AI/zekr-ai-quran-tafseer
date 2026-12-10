@@ -22,7 +22,7 @@ export function mergeVideoPages(pages){
 }
 export function findVideos(cards,query){
  const terms=formatTitle(query).split(' ').filter(Boolean);
- return cards.filter(card=>{const title=formatTitle(card.title);return terms.every(term=>title.includes(term));});
+ return cards.filter(card=>{const text=formatTitle([card.title,card.description,...(card.preparedBy??[])].filter(Boolean).join(' '));return terms.every(term=>text.includes(term));});
 }
 export function videoShelves(cards){
  const rows=new Map(topics.map(([key,title])=>[key,{key,title,items:[]}]));

@@ -10,38 +10,33 @@ import { offlineStorage } from '../components/utils/offlineStorage';
 const PLANS = {
   beginner: {
     name: 'خطة المبتدئين',
-    duration: '12 شهر',
+    duration: 'حسب تقدمك',
     daily: 'صفحة واحدة يومياً',
-    description: 'مناسبة للمبتدئين - حفظ القرآن في سنة',
+    description: 'مناسبة للمبتدئين، حسب قدرتك واستمرارك',
     icon: '🌱'
   },
   intermediate: {
     name: 'خطة متوسطة',
-    duration: '6 أشهر',
+    duration: 'حسب تقدمك',
     daily: 'صفحتان يومياً',
     description: 'للذين لديهم خبرة في الحفظ',
     icon: '🌿'
   },
   advanced: {
     name: 'خطة متقدمة',
-    duration: '3 أشهر',
+    duration: 'حسب تقدمك',
     daily: '4 صفحات يومياً',
     description: 'للمتقدمين والمتفرغين',
     icon: '🌳'
   }
 };
 
-const SAMPLE_SCHEDULE = [
-  { day: 1, surah: 'الفاتحة', pages: 1, completed: true },
-  { day: 2, surah: 'البقرة (1-5)', pages: 1, completed: true },
-  { day: 3, surah: 'البقرة (6-10)', pages: 1, completed: false },
-  { day: 4, surah: 'البقرة (11-15)', pages: 1, completed: false },
-  { day: 5, surah: 'البقرة (16-20)', pages: 1, completed: false },
-];
-
 export default function MemorizationPlanPage() {
   const [selectedPlan, setSelectedPlan] = useState('beginner');
-  const [schedule, setSchedule] = useState(SAMPLE_SCHEDULE);
+  const [schedule, setSchedule] = useState([]);
+  const [ready, setReady] = useState(false);
+  const [surahInput, setSurahInput] = useState('');
+  const [pageCount, setPageCount] = useState('1');
 
   useEffect(() => {
     loadSchedule();
@@ -50,20 +45,20 @@ export default function MemorizationPlanPage() {
   const loadSchedule = async () => {
     // تحميل من التخزين المحلي
     const localPlan = offlineStorage.loadMemorizationPlan();
-    if (localPlan) {
+    if (Array.isArray(localPlan)) {
       setSchedule(localPlan);
     }
 
     // محاولة المزامنة
     try {
       const user = await base44.auth.me();
-      if (user.memorization_schedule) {
+      if (Array.isArray(user.memorization_schedule)) {
         setSchedule(user.memorization_schedule);
         offlineStorage.saveMemorizationPlan(user.memorization_schedule);
       }
     } catch (error) {
       // البيانات المحلية كافية
-    }
+    } finally { setReady(true); }
   };
 
   const toggleComplete = async (day) => {
@@ -73,8 +68,8 @@ export default function MemorizationPlanPage() {
     
     // حفظ فوري محلياً
     setSchedule(newSchedule);
-    offlineStorage.saveMemorizationPlan(newSchedule);
-    toast.success('✅ تم حفظ التقدم!');
+    if (offlineStorage.saveMemorizationPlan(newSchedule)) toast.success('تم حفظ التقدم على هذا الجهاز');
+    else toast.error('تعذر الحفظ المحلي؛ لم يُؤكد حفظ التقدم');
     
     // محاولة المزامنة
     try {
@@ -85,19 +80,22 @@ export default function MemorizationPlanPage() {
   };
 
   const addNewDay = async () => {
-    const lastDay = schedule[schedule.length - 1]?.day || 0;
+    const title=surahInput.trim(),pages=Number(pageCount);
+    if(!title||!Number.isInteger(pages)||pages<1||pages>604)return;
+    const lastDay = Math.max(0,...schedule.map(item=>Number(item.day)||0));
     const newItem = {
       day: lastDay + 1,
-      surah: 'جديد',
-      pages: 1,
+      surah: title,
+      pages,
       completed: false
     };
     const newSchedule = [...schedule, newItem];
     
     // حفظ فوري محلياً
     setSchedule(newSchedule);
-    offlineStorage.saveMemorizationPlan(newSchedule);
-    toast.success('✨ تمت إضافة يوم جديد!');
+    if (offlineStorage.saveMemorizationPlan(newSchedule)) toast.success('تم حفظ اليوم على هذا الجهاز');
+    else toast.error('تعذر الحفظ المحلي');
+    setSurahInput('');
     
     // محاولة المزامنة
     try {
@@ -146,7 +144,7 @@ export default function MemorizationPlanPage() {
               <div className="bg-white/20 rounded-xl p-4 backdrop-blur-sm">
                 <Calendar className="w-8 h-8 mx-auto mb-2" />
                 <p className="text-lg font-bold">{plan.duration}</p>
-                <p className="text-sm">المدة الكاملة</p>
+                <p className="text-sm">المدة مرنة، وليست ضمانًا لختم القرآن</p>
               </div>
               <div className="bg-white/20 rounded-xl p-4 backdrop-blur-sm">
                 <BookOpen className="w-8 h-8 mx-auto mb-2" />
@@ -169,11 +167,13 @@ export default function MemorizationPlanPage() {
               <Target className="w-8 h-8 text-emerald-600" />
               جدول الحفظ اليومي
             </h2>
-            <Button onClick={addNewDay} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={addNewDay} disabled={!ready||!surahInput.trim()||!Number.isInteger(Number(pageCount))||Number(pageCount)<1||Number(pageCount)>604} className="bg-emerald-600 hover:bg-emerald-700">
               <Plus className="w-5 h-5 ml-2" />
               إضافة يوم
             </Button>
           </div>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">السورة أو الآيات للحفظ<input aria-label="السورة أو الآيات للحفظ" maxLength={160} value={surahInput} onChange={e=>setSurahInput(e.target.value)} className="mt-1 w-full rounded-lg border p-2" placeholder="مثال: الفاتحة"/></label><label className="text-sm">عدد الصفحات<input aria-label="عدد الصفحات" type="number" min="1" max="604" value={pageCount} onChange={e=>setPageCount(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label></div>
+          {!ready?<p role="status">جاري قراءة الخطة…</p>:!schedule.length?<p className="mb-4">لم تُسجّل أي أيام حفظ بعد. أضف برنامجك ثم سجّل ما أنجزته بنفسك.</p>:<p className="mb-4">{schedule.filter(item=>item.completed===true).length} من {schedule.length} أيام مكتملة حسب تسجيلك.</p>}
           <div className="space-y-4">
             {schedule.map((item) => (
               <Card 
@@ -201,6 +201,7 @@ export default function MemorizationPlanPage() {
                     </div>
                   </div>
                   <Button
+                    disabled={!ready}
                     onClick={() => toggleComplete(item.day)}
                     variant={item.completed ? 'default' : 'outline'}
                     className={item.completed ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
