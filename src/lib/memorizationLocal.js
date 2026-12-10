@@ -17,3 +17,6 @@ export function readPlan(scope,serverPlan,storage){
 export function savePlan(scope,plan,storage){
  try{const valid=validPlan(plan);if(!valid||valid.length!==plan.length)return false;(storage??globalThis.localStorage).setItem(key(scope),JSON.stringify(valid));return true;}catch{return false;}
 }
+
+export function memorizationScope(user,isAuthenticated){return isAuthenticated&&typeof user?.id==='string'&&user.id?'account:'+encodeURIComponent(user.id):'guest';}
+export function planProgress(plan){const items=validPlan(plan)??[],done=items.filter(x=>x.completed);return {days:items.length,completed:done.length,plannedPages:items.reduce((n,x)=>n+x.pages,0),markedPages:done.reduce((n,x)=>n+x.pages,0)};}

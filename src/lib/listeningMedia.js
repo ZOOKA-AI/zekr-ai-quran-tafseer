@@ -53,6 +53,14 @@ export async function loadMediaDetails(card,fetcher=fetch){
  const r=await fetcher(ROOT+'/main/get-item/'+card.id+'/ar/json',{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
  if(!r.ok)throw Error('source-unavailable');const record=await r.json();const files=parseMediaFiles(record,card);return {...publisherMetadata(record),attachmentCount:record.attachments.length,files};
 }
+export async function loadPartnerVideoItem(id,fetcher=fetch){
+ if(typeof id!=='string'||!/^[1-9]\d{0,9}$/.test(id))throw Error('invalid-item');
+ const r=await fetcher(ROOT+'/main/get-item/'+id+'/ar/json',{signal:AbortSignal.timeout(12000),headers:{Accept:'application/json'}});
+ if(!r.ok)throw Error('source-unavailable');
+ const record=await r.json();if(String(record?.id)!==id||record.type!=='videos')throw Error('item-changed');
+ const card=partnerMedia({data:[record]},'videos')[0];if(!card)throw Error('invalid-item');
+ const files=parseMediaFiles(record,card);return {card,details:{...publisherMetadata(record),attachmentCount:record.attachments.length,files}};
+}
 export async function loadMediaFiles(card,fetcher=fetch){return (await loadMediaDetails(card,fetcher)).files;}
 export function quranTrack(choice,surah){
  return {id:'q:'+choice.id+':'+surah.number,title:'سورة '+surah.name,subtitle:choice.reciter+' — '+choice.edition,url:recitationURL(choice,surah.number),source:'https://www.mp3quran.net/ar',provider:'MP3Quran.net',kind:'audio',surah:surah.number};

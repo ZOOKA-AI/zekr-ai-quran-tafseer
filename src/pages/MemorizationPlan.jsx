@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Calendar, BookOpen, Target, Award, CheckCircle2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import {useAuth} from '@/lib/AuthContext';
-import {readPlan,savePlan} from '@/lib/memorizationLocal';
+import {readPlan,savePlan,memorizationScope} from '@/lib/memorizationLocal';
 
 const PLANS = {
   beginner: {
@@ -34,7 +34,7 @@ const PLANS = {
 export default function MemorizationPlanPage(){
  const {user,isAuthenticated}=useAuth();
  const signedIn=isAuthenticated&&typeof user?.id==='string'&&!!user.id;
- const scope=signedIn?'account:'+encodeURIComponent(user.id):'guest';
+ const scope=memorizationScope(user,isAuthenticated);
  return <MemorizationPlan key={scope} scope={scope} serverPlan={signedIn?user.memorization_schedule:null}/>;
 }
 
