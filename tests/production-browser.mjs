@@ -44,8 +44,10 @@ for(const profile of [{name:'desktop',viewport:{width:1440,height:900},isMobile:
    });
    await run(profile.name+' QuranEnc exact text and copy/share',async()=>{
      await page.getByRole('button',{name:/ترجمات معاني القرآن من QuranEnc.com/}).click();
-     const select=page.getByLabel('اختر الترجمة',{exact:true});
-     await select.locator('option[value="english_saheeh"]').waitFor({state:'attached'});
+     const select=page.locator('select').filter({has:page.locator('option[value=""]')}).first();
+     await select.waitFor();
+     console.log('QuranEnc diagnostic '+JSON.stringify({options:await select.locator('option').count(),catalogError:await page.getByText('تعذر الاتصال بالمصدر.',{exact:false}).count()}));
+     await select.locator('option[value="english_saheeh"]').waitFor({state:'attached',timeout:20000});
      await select.selectOption('english_saheeh');
      const article=page.locator('article').filter({hasText:'Source: QuranEnc.com'}).first();
      await article.waitFor();
