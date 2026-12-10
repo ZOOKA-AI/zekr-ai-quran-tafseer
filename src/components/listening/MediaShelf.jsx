@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Film,Headphones,Play} from 'lucide-react';
 import {loadPartnerMedia,loadMediaFiles} from '@/lib/listeningMedia';
@@ -7,6 +7,9 @@ import {useListening} from '@/components/listening/ListeningProvider';
 export default function MediaShelf({type,enabled,grid=false}){
  const player=useListening(),[selected,setSelected]=useState(null),[video,setVideo]=useState(null),[videoError,setVideoError]=useState(false);
  const isVideo=type==='videos';
+ const detailRef=useRef(null),videoRef=useRef(null);
+ useEffect(()=>{if(selected)detailRef.current?.scrollIntoView({block:'start',behavior:'auto'});},[selected]);
+ useEffect(()=>{if(video)videoRef.current?.scrollIntoView({block:'nearest',behavior:'auto'});},[video]);
  const list=useQuery({queryKey:['partner-media',type],queryFn:()=>loadPartnerMedia(type),enabled,staleTime:300000,retry:false});
  const details=useQuery({queryKey:['partner-media-files',selected?.id,type],queryFn:()=>loadMediaFiles(selected),enabled:!!selected,staleTime:300000,retry:false});
  const files=details.data||[];
@@ -22,12 +25,12 @@ export default function MediaShelf({type,enabled,grid=false}){
  <div className="relative mb-3 grid aspect-video place-items-center rounded-xl bg-emerald-100 text-emerald-800">{isVideo?<Film className="h-9 w-9"/>:<Headphones className="h-9 w-9"/>}<span className="absolute bottom-2 left-2 grid h-8 w-8 place-items-center rounded-full bg-emerald-800 text-white"><Play className="h-4 w-4"/></span></div>
  <span className="font-semibold text-sm leading-relaxed">{c.title}</span><span className="mt-auto pt-2 text-xs text-emerald-700 dark:text-emerald-300">IslamHouse.com</span></button>)}
  </div>
- {selected&&<div data-testid={isVideo?'partner-video-detail':'partner-audio-detail'} className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 text-gray-900 dark:bg-slate-900 dark:text-white"><h3 className="font-bold">{selected.title}</h3><a href={selected.url} target="_blank" rel="noopener noreferrer" className="block text-sm underline">المادة الأصلية كاملة — IslamHouse.com</a>
+ {selected&&<div ref={detailRef} data-testid={isVideo?'partner-video-detail':'partner-audio-detail'} className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 text-gray-900 dark:bg-slate-900 dark:text-white"><h3 className="font-bold">{selected.title}</h3><a href={selected.url} target="_blank" rel="noopener noreferrer" className="block text-sm underline">المادة الأصلية كاملة — IslamHouse.com</a>
  {details.isFetching&&<p role="status">جاري جلب الملفات الأصلية…</p>}
  {details.isError&&<div role="alert"><p>تعذر جلب الملفات؛ يمكنك فتح المصدر الأصلي.</p><button onClick={()=>details.refetch()} className="underline">إعادة المحاولة</button></div>}
  {details.isSuccess&&!files.length&&<p>لا يوجد تسجيل مباشر مدعوم؛ افتح المادة الأصلية.</p>}
  {files.map((f,i)=><button type="button" key={f.id} className="ml-2 min-h-11 rounded-lg border border-emerald-200 px-3 py-2 text-sm" onClick={()=>{if(f.kind==='audio'){player.start(files,i);}else{player.stop();setVideoError(false);setVideo(f);}}}>{f.subtitle} — تشغيل</button>)}
- {video&&<div className="space-y-2"><video key={video.id} data-testid="partner-video-player" aria-label={selected.title} src={video.url} controls autoPlay playsInline preload="metadata" className="aspect-video w-full rounded-lg bg-black" onPlay={player.stop} onError={()=>setVideoError(true)}/>
+ {video&&<div className="space-y-2"><video ref={videoRef} key={video.id} data-testid="partner-video-player" aria-label={selected.title} src={video.url} controls autoPlay playsInline preload="metadata" className="aspect-video w-full rounded-lg bg-black" onPlay={player.stop} onError={()=>setVideoError(true)}/>
  {videoError&&<p role="alert">تعذر تشغيل الفيديو داخل المتصفح. افتح الملف الأصلي أو المادة من المصدر.</p>}
  <div className="flex flex-wrap gap-3 text-sm"><a href={video.url} target="_blank" rel="noopener noreferrer" className="underline">فتح ملف الفيديو الأصلي</a><a href={video.source} target="_blank" rel="noopener noreferrer" className="underline">المصدر الأصلي</a></div></div>}
  </div>}
