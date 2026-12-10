@@ -111,3 +111,11 @@
 .zekr-media-shell [data-testid="persistent-mini-player"] :is(p,a,label,span){color:inherit}
 @media(max-width:639px){.zekr-media-feature{padding:12px;gap:10px}.zekr-media-hero{padding:16px}.zekr-media-page{gap:20px}.zekr-media-rail>li{flex-basis:clamp(132px,40vw,170px)}}
 @media(prefers-reduced-motion:reduce){.zekr-media-shell *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Keep nested responsive columns bounded and controls beside their content. */
+.zekr-media-page,.zekr-media-shelf,.zekr-media-section,.zekr-media-panel,.zekr-media-library{grid-template-columns:minmax(0,1fr)}
+.zekr-media-panel h3{min-width:0;overflow-wrap:anywhere}
+.zekr-detail-tools{flex-wrap:wrap;align-items:center}
+.zekr-media-text-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;border-radius:999px;border:1px solid var(--zm-line);font-size:.82rem;white-space:nowrap;cursor:pointer}
+.zekr-media-text-toggle input{width:18px;height:18px;accent-color:var(--zm-accent)}
+.zekr-media-file button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
