@@ -36,7 +36,9 @@ export default function SurahView() {
 
   const normalize = value => value.normalize('NFKC').replace(/\p{M}/gu, '').replace(/[ٱأإآ]/gu, 'ا');
   const normalizedSearch = normalize(searchTerm.trim());
-  const versesToShow = normalizedSearch ? verses.filter(v => normalize(v.arabic_text).includes(normalizedSearch)) : verses;
+  const displayedVerses = normalizedSearch ? verses.filter(v => normalize(v.arabic_text).includes(normalizedSearch)) : verses;
+  // Never substitute example text for a missing Quran verse.
+  const versesToShow = displayedVerses;
   const source = verses[0]?.arabic_source_url;
 
   return (
