@@ -33,7 +33,8 @@ async function prefetchSeed() {
   const cache = await caches.open(SEED);
   const res = await fetch('./tafsir-seed/manifest.json');
   if (!res.ok) return;
-  const { files = [] } = await res.json();
+  const { files = [] } = await res.clone().json();
+  await cache.put(new URL('./tafsir-seed/manifest.json', self.registration.scope), res).catch(() => {});
   for (const f of files) {
     const url = new URL(`./tafsir-seed/${f}`, self.registration.scope).toString();
     if (await cache.match(url)) continue;

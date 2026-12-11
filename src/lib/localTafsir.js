@@ -7,13 +7,14 @@
 // الآيات التي يشرحها التفسير ضمن آية سابقة لا ملف لها (404).
 //
 // ترتيب الجلب:
-//   1) سورة الفاتحة: نسخة محلية مرفقة مع التطبيق (public/tafsir-seed) تعمل دون إنترنت.
-//   2) غيرها: CDN مثبّت على إيداع محدد، ثم تُحفظ في Cache Storage لتبقى متاحة دون اتصال.
+//   1) استخدم ملف البذرة المطابق للآية، إن كان محفوظًا أو موجودًا في الحزمة.
+//   2) ارجع إلى ذاكرة CDN السابقة ثم إلى الإيداع المثبّت عند الحاجة.
 
 const DATA_COMMIT = 'b6d01854b1b2e019e66cdaef6132e25521ee86f2';
 const CDN_BASE = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@${DATA_COMMIT}/tafsir`;
 const SEED_BASE = `${import.meta.env?.BASE_URL ?? '/'}tafsir-seed`;
-const SEED_SURAH = 1;
+const SEED_CACHE = 'zekr-seed-v1';
+let seedIndexPromise;
 const CACHE_NAME = 'zekr-tafsir-v1';
 const MAX_LOOKBACK = 15;
 
@@ -46,12 +47,48 @@ function parseAyah(data, surah, ayah) {
   return stripFootnotes(data.text);
 }
 
-/** يعيد نص الآية، أو null إن لم يكن لها ملف (404). */
+function loadSeedIndex() {
+  if (!seedIndexPromise) {
+    seedIndexPromise = (async () => {
+      try {
+        const res = await fetch(`${SEED_BASE}/manifest.json`);
+        if (!res.ok) return null;
+        const index = await res.json();
+        if (index.generatedFrom !== DATA_COMMIT || !Array.isArray(index.files) ||
+            !Array.isArray(index.sources) || !Array.isArray(index.surahs)) return null;
+        return { files: new Set(index.files), sources: new Set(index.sources), surahs: new Set(index.surahs) };
+      } catch {
+        return null;
+      }
+    })().then((index) => {
+      if (!index) seedIndexPromise = undefined;
+      return index;
+    });
+  }
+  return seedIndexPromise;
+}
+
+/** يعيد نص الآية، أو null إن ثبت أنها جزء من تفسير آية سابقة. */
 async function fetchAyah(slug, surah, ayah) {
-  if (Number(surah) === SEED_SURAH) {
-    const res = await fetch(`${SEED_BASE}/${slug}/${surah}/${ayah}.json`);
-    if (!res.ok) throw new Error(`tafsir-seed-http-${res.status}`);
-    return parseAyah(await res.json(), surah, ayah);
+  const path = `${slug}/${surah}/${ayah}.json`;
+  const seedUrl = `${SEED_BASE}/${path}`;
+  try {
+    const hit = typeof caches === 'undefined' ? null : await caches.match(seedUrl, { cacheName: SEED_CACHE });
+    if (hit) return parseAyah(await hit.json(), surah, ayah);
+  } catch {
+    // استمر إلى المصدر المثبّت إذا لم تُقرأ النسخة المحلية.
+  }
+  const index = await loadSeedIndex();
+  if (index?.sources.has(slug) && index.surahs.has(Number(surah)) && !index.files.has(path)) {
+    return null;
+  }
+  if (index?.files.has(path) || Number(surah) === 1) {
+    try {
+      const res = await fetch(seedUrl);
+      if (res.ok) return parseAyah(await res.json(), surah, ayah);
+    } catch {
+      // قد تكون الحزمة قيد التحميل؛ جرّب ذاكرة CDN السابقة.
+    }
   }
 
   const url = `${CDN_BASE}/${slug}/${surah}/${ayah}.json`;
