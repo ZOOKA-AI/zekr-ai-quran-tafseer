@@ -47,7 +47,10 @@ function loadPage(name){
   }
   return pending.get(name);
 }
-export const Pages=Object.fromEntries(Object.keys(loaders).map(name=>[name,lazy(()=>loadPage(name))]));
+// Keep previously shared URLs working without duplicating page modules or players.
+const pageAliases={QuranRadio:'Radio'};
+const canonicalPages=Object.fromEntries(Object.keys(loaders).map(name=>[name,lazy(()=>loadPage(name))]));
+export const Pages={...canonicalPages,...Object.fromEntries(Object.entries(pageAliases).map(([alias,name])=>[alias,canonicalPages[name]]))};
 // Warm only the bundled, public Quran index while access checks run.
 export function preparePublicHome(){
  if(typeof navigator==='undefined'||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
@@ -60,5 +63,6 @@ export function prefetchPage(name){
 export function pageKeyForPath(pathname){
   if(pathname==='/')return mainPageKey;
   const segment=pathname.replace(/^\//,'').split('/')[0].toLowerCase();
-  return Object.keys(loaders).find(key=>key.toLowerCase()===segment)||null;
+  const key=Object.keys(Pages).find(key=>key.toLowerCase()===segment);
+  return pageAliases[key]||key||null;
 }
