@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node --test tests/radio-route-compatibility.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
